@@ -19,6 +19,6 @@ jobs:
         with:
           version: latest
       - name: Base de datos
-        run: supabase link --project-ref "$REF" && supabase db push --yes
+        run: supabase link --project-ref "$REF" && supabase db push --remote --yes
       - name: Función
         run: supabase functions deploy juego --project-ref "$REF" --use-api
