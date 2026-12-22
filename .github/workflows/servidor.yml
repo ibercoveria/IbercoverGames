@@ -21,4 +21,6 @@ jobs:
       - name: Base de datos
         run: supabase link --project-ref "$REF" && supabase db push --remote --yes
       - name: Función
-        run: supabase functions deploy juego --project-ref "$REF" --use-api
+        run: supabase functions deploy juego --remote="$REF" --use-api --yes
+      - name: Comprobación
+        run: node herramientas/comprobar.js
