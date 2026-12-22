@@ -26,3 +26,5 @@ jobs:
           path: web
       - id: publica
         uses: actions/deploy-pages@v4
+      - name: Comprobación en Chrome
+        run: sleep 10 && npm i --no-save playwright-core && node herramientas/comprobar-web.js "${{ steps.publica.outputs.page_url }}"
