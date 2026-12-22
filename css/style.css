@@ -1,0 +1,70 @@
+/* Marca: cian y rojo del símbolo, degradado oscuro y titulares anchos de la presentación de 2024.
+   Monument Extended (titulares) es de pago; Archivo Expanded es la alternativa libre. Open Sauce One es la original. */
+@font-face{font-family:Archivo;src:url(../assets/fuentes/archivo-latin-wdth-normal.woff2) format("woff2");font-weight:100 900;font-stretch:62% 125%;font-display:swap}
+@font-face{font-family:"Open Sauce One";src:url(../assets/fuentes/open-sauce-one-latin-400-normal.woff2) format("woff2");font-weight:400;font-display:swap}
+@font-face{font-family:"Open Sauce One";src:url(../assets/fuentes/open-sauce-one-latin-600-normal.woff2) format("woff2");font-weight:600;font-display:swap}
+@font-face{font-family:"Open Sauce One";src:url(../assets/fuentes/open-sauce-one-latin-800-normal.woff2) format("woff2");font-weight:800;font-display:swap}
+@font-face{font-family:Almendra;font-style:italic;src:url(../assets/fuentes/almendra-latin-700-italic.woff2) format("woff2");font-weight:700;font-display:swap}
+:root{color-scheme:dark;--cian:#00c8c8;--rojo:#ff0000;--noche:#0d0b1e;--linea:#ffffff59;--fondo:linear-gradient(118deg,#1b1838 5%,#241a3d 30%,#4a1d3f 68%,#583869)}
+*{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent}
+html,body{height:100%;margin:0;overflow:hidden;background:var(--noche);color:#fff;font:400 16px/1.45 "Open Sauce One",system-ui,sans-serif}
+[hidden]{display:none!important}
+#game{position:fixed;inset:0;width:100%;height:100%;display:block;touch-action:none}
+/* visibility y no display: el lienzo necesita conservar su tamaño mientras se ve el menú */
+:is([data-mode=menu],[data-mode=board],[data-mode=help],[data-mode=points][data-from=menu]) #game{visibility:hidden}
+h1,h2,.big,#hud,#total{font-family:Archivo,"Arial Black",system-ui,sans-serif;font-stretch:125%;font-weight:850;margin:0}
+h1,.card h2{text-transform:uppercase;text-wrap:balance}
+h1{font-size:clamp(23px,3.4vw,31px);line-height:1.08}h2{font-size:15px}p{margin:0}b,dt{font-weight:800}
+button{user-select:none;-webkit-user-select:none;font:inherit;font-weight:600;color:#fff;background:#ffffff1c;border:1px solid var(--linea);border-radius:4px;min-height:44px;padding:8px 14px;cursor:pointer;touch-action:manipulation}
+button:active{background:#ffffff40}@media(hover:hover){button:hover{background:#ffffff33}}button[aria-pressed=true],button[aria-expanded=true]{background:#fff;color:var(--noche);border-color:#fff}
+:focus-visible{outline:3px solid #fff;outline-offset:3px}button:disabled{cursor:default}
+/* Jugar: el hexágono del símbolo, sin alargar, con el play dentro */
+#play{border:0;background:none!important;padding:0;width:clamp(100px,17vh,140px);aspect-ratio:64/56;min-height:min-content;border-radius:14px}#play svg{display:block;width:100%;overflow:visible}
+#play .front{fill:var(--cian);stroke:var(--cian)}#play .icon{fill:var(--noche);stroke:var(--noche);stroke-width:4}#play .back{fill:var(--rojo);stroke:var(--rojo);transform-origin:40px 33px;transition:transform .15s;animation:late 1.8s ease-in-out infinite}
+@keyframes late{50%{transform:translate(2.5px,2px)}}#play:hover .back{transform:translate(-3px,-2px);animation:none}#play:active svg{transform:scale(.95)}
+/* Botón principal de las demás pantallas */
+.big{border:0;background:var(--cian);color:var(--noche);font-size:18px;text-transform:uppercase;min-height:50px;padding:8px 26px;justify-self:start}.big:hover,.big:active{background:#5fe3e3!important}
+#hud{position:fixed;inset:calc(14px + env(safe-area-inset-top,0px)) calc(76px + env(safe-area-inset-right,0px)) auto calc(18px + env(safe-area-inset-left,0px));display:flex;justify-content:space-between;font-size:24px;line-height:1.15;pointer-events:none;paint-order:stroke;-webkit-text-stroke:6px var(--noche);font-variant-numeric:tabular-nums}
+#hud p{white-space:nowrap}#hud .end{text-align:end}#hud small{display:block;font-size:14px;-webkit-text-stroke-width:4px}
+#hud i{display:inline-block;width:24px;height:27px;margin:0 7px 0 0;vertical-align:-6px;border:4px solid var(--noche);border-radius:50%;background:radial-gradient(#fff1a1 30%,#ffc21a 34%)}
+#gem{width:40px;height:40px;margin:-6px 3px -6px 9px;vertical-align:-9px}
+#hud .ask{margin-left:12px;border:0;border-radius:0;width:40px;height:34px;background:url(../assets/simbolo-contorno.svg) center/contain no-repeat;vertical-align:-9px}
+#gear{position:fixed;top:calc(12px + env(safe-area-inset-top,0px));right:calc(14px + env(safe-area-inset-right,0px));width:48px;height:48px;padding:9px;border-radius:50%;background:#0d0b1ed9;z-index:2}#gear:hover{background:#38315e}#gear[aria-expanded=true]{background:#fff}#gear svg{display:block;width:100%;fill:none;stroke:currentColor;transition:transform .35s}#gear[aria-expanded=true] svg{transform:rotate(90deg)}
+.card,#panel{position:fixed;background:url(../assets/textura.svg) -40px -30px,var(--fondo);border:1px solid #ffffff2e;border-radius:8px;padding:26px;display:grid;gap:13px;box-shadow:0 18px 60px #0d0b1e80}
+.card{left:50%;top:50%;transform:translate(-50%,-50%);width:min(520px,calc(100% - 24px));max-height:calc(100% - 20px);overflow:auto}.card h2{font-size:27px;line-height:1.1}
+/* Menú: pantalla de marca. El fondo de hexágonos y los personajes se dibujan en src/view/menu.js. */
+#brand{position:fixed;inset:0;width:100%;height:100%;display:none}:is([data-mode=menu],[data-mode=board],[data-mode=help],[data-mode=points][data-from=menu]) #brand{display:block}
+#menu{position:fixed;inset:0;box-sizing:border-box;display:grid;grid-auto-rows:max-content;justify-items:center;align-content:safe center;gap:clamp(8px,1.9vh,18px);padding:16px 20px;overflow:auto;text-align:center}
+#menu .logo{width:clamp(130px,22vh,230px);height:auto}#menu h1{font-size:clamp(16px,5vw,34px)}#menu h1 small{display:block;margin-top:.35em;font:600 max(15px,.5em)/1.2 "Open Sauce One",system-ui,sans-serif;font-stretch:normal;text-transform:none;color:#ffffffc8}
+#worlds{display:flex;justify-content:center;gap:clamp(4px,3vw,40px);width:100%}
+#worlds button{display:grid;justify-items:center;gap:4px;width:clamp(150px,46vw,max(170px,min(240px,28vh)));padding:0 0 6px;border:0;background:none;color:#ffffffb8;font-size:clamp(15px,4.2vw,19px);transition:color .2s}
+#worlds canvas{width:100%;aspect-ratio:1/1.02;display:block}#worlds [aria-pressed=true]{color:#fff}
+#worlds span{white-space:nowrap;border-bottom:3px solid #0000;padding-bottom:3px}#worlds [aria-pressed=true] span{border-color:var(--cian)}
+/* Con tres mundos o más, en el móvil van de dos en dos para que quepan los nombres */
+@media(max-width:520px){#worlds:has(>:nth-child(3)){flex-wrap:wrap;gap:2px 4px}#worlds:has(>:nth-child(3)) button{width:46%;font-size:15px;gap:0}#worlds:has(>:nth-child(3)) canvas{width:min(100%,14vh)}#menu:has(#worlds>:nth-child(3)){gap:8px}#menu:has(#worlds>:nth-child(3)) #play{width:96px}}
+@media(max-height:560px){#worlds:has(>:nth-child(3)){flex-wrap:wrap;max-width:46vw;gap:4px 10px}#worlds:has(>:nth-child(3)) button{width:min(21vw,34vh)!important;font-size:14px}}
+#menu #intro{max-width:34em;min-height:3em;display:grid;align-items:center;text-wrap:balance}
+#menu .row{justify-content:center}
+#help ol{list-style:none;margin:0;padding:0;display:grid;gap:16px}#help li{display:flex;gap:16px;align-items:start}#help b{display:block;font-size:18px}
+.ico{flex:none;width:52px;height:52px;background:center/contain no-repeat}.ico.run{background-image:url(../assets/correr.svg)}.ico.block{background-image:url(../assets/caja.svg)}.ico.sign{background-image:url(../assets/simbolo-contorno.svg)}
+/* Pantalla de inicio (src/view/splash.js): el menú espera oculto hasta que el logo llega a su sitio */
+#splash{position:fixed;inset:0;width:100%;height:100%;z-index:9;touch-action:none}body:not(.starting) #splash{display:none}
+#menu>*{transition:opacity .35s}.starting:not(.arriving) #menu>*,.starting #menu .logo{opacity:0;transition:none}
+#note:empty,#saved:empty,#intro:empty{display:none}
+#won{text-align:center;justify-items:center}#total{font-size:50px;line-height:1;color:var(--cian)}#won table,#won form{width:100%}#won .row{justify-content:center}
+table{border-collapse:collapse;width:100%;font-variant-numeric:tabular-nums}th,td{padding:6px;text-align:end;font-weight:400;overflow-wrap:anywhere;border-bottom:1px solid #ffffff26}tbody th,#parts th,#board th:nth-child(2){text-align:start;font-weight:600}thead th{font-size:14px;border-color:var(--linea)}#rows td:last-child,#parts td:last-child{font-weight:800}
+#rows .me>*{background:var(--cian);color:var(--noche)}
+#power-tip{font-style:normal}form label{display:block;font-weight:600;margin-bottom:6px}input:not([type=range],[type=checkbox]){font:inherit;font-size:17px;min-height:46px;border:1px solid #fff;border-radius:4px;padding:6px 14px;width:200px;color:var(--noche);background:#fff}
+#panel{right:calc(14px + env(safe-area-inset-right,0px));top:calc(70px + env(safe-area-inset-top,0px));max-height:calc(100% - 84px - env(safe-area-inset-top,0px));width:min(300px,calc(100% - 28px));overflow:auto;gap:9px;padding:16px}#panel>button{font-size:17px;min-height:50px}#resume{background:var(--cian);color:var(--noche);border-color:var(--cian)}#resume:hover{background:#5fe3e3}#lab{display:grid;gap:10px;border-top:1px solid var(--linea);padding-top:12px;margin-top:4px}
+.picker,.row{display:flex;flex-wrap:wrap;gap:8px;align-items:center}.picker button{display:flex;align-items:center;gap:8px}
+.picker i{width:26px;height:23px;clip-path:polygon(25% 0,75% 0,100% 50%,75% 100%,25% 100%,0 50%)}
+input[type=range]{grid-column:1/-1;width:100%;height:28px;margin:0;accent-color:var(--cian);cursor:pointer}
+.keys{font-size:14px;margin:0;white-space:pre-wrap}
+#touch{display:none;position:fixed;inset:auto calc(14px + env(safe-area-inset-right,0px)) calc(18px + env(safe-area-inset-bottom,0px)) calc(14px + env(safe-area-inset-left,0px));justify-content:space-between;align-items:end;pointer-events:none;user-select:none;-webkit-user-select:none}
+#touch div{display:flex;gap:10px;align-items:end}#touch button{pointer-events:auto;width:76px;height:76px;padding:0;border-radius:50%;background:#0d0b1ea6;border:2px solid #ffffffb0;touch-action:none}#touch button.on{background:var(--cian);color:var(--noche)}#touch div:last-child button{width:88px;height:88px;font-size:15px}#touch div{position:relative}#touch #crouch{position:absolute;left:50%;bottom:calc(100% + 8px);width:58px;height:58px;transform:translateX(-50%)}#touch svg{width:38px;fill:currentColor;pointer-events:none;display:block;margin:auto}
+:is([data-mode=menu],[data-mode=help],[data-mode=points]) :is(#hud,#gear),body:not([data-mode=points]) #points,body:not([data-mode=help]) #help,body:not([data-mode=play])  #touch,body:not([data-mode=pause]) #panel,body:not([data-mode=menu]) #menu,body:not([data-mode=quiz]) #quiz,body:not([data-mode=won]) #won,body:not([data-mode=board]) #board,:is([data-mode=won],[data-mode=board],[data-mode=quiz]) #gear,[data-mode=board] #hud{display:none!important}
+.tactil{display:none}@media(pointer:coarse){.tactil{display:block}[data-mode=play] #touch{display:flex}.keyboard,kbd{display:none!important}}
+@media(max-width:760px){#hud{font-size:19px}#hud .ask{width:32px;height:28px;background-size:25px}#gem{width:33px;height:33px;vertical-align:-9px}}
+@media(max-width:480px){#hud{font-size:16px;left:calc(12px + env(safe-area-inset-left,0px));right:calc(68px + env(safe-area-inset-right,0px))}#hud i{margin-right:4px}#hud .ask{margin-left:7px}#gem{width:28px;height:28px;margin:-5px 2px -5px 4px;vertical-align:-6px}#menu #intro{min-height:4.4em}#menu .row{gap:6px}#menu .row button{padding:8px 10px;font-size:15px}.card{padding:18px}#touch button{width:66px;height:66px}#touch div:last-child button{width:78px;height:78px;font-size:14px}th,td{padding:6px 3px;font-size:14px}#board h2,#won h2{font-size:23px}}
+@media(max-height:560px){.card{padding:12px 20px;gap:7px}#menu{grid-template-columns:auto auto;column-gap:36px;gap:6px 36px}#menu .logo{width:120px}#menu h1{font-size:18px}#worlds{grid-column:1;grid-row:1/6;width:auto;align-self:center}#worlds button{width:min(25vw,42vh);font-size:clamp(14px,2.3vw,17px)}#menu>:not(#worlds){grid-column:2;max-width:300px}#menu .row{gap:6px}#menu .row button{padding:8px 10px;font-size:14px}#play{width:96px}#menu #intro{font-size:14px;min-height:0}#help li{gap:12px}#help b{font-size:16px}#help ol{gap:6px;font-size:14px}.ico{width:36px;height:36px}}
+@media(prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}

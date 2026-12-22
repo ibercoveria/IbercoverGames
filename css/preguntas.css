@@ -1,0 +1,107 @@
+/* Cuadro de pregunta. Llega plegado al centro (fly), se abre hacia los lados (open) y se recoge (close).
+   Cada mundo tiene su aspecto: #quiz[data-look=nombre], elegido con quizLook en registerWorld. La ventana de puntos (#points) usa el mismo. */
+#quiz{--open:.48s;--close:.38s;--end:44px;position:fixed;left:50%;top:45%;transform:translate(-50%,-50%);width:min(640px,calc(100% - 64px));outline:0;color:var(--texto)}
+#quiz .sheet{display:grid;gap:13px;padding:30px 40px 28px;max-height:calc(100vh - 60px);overflow:auto;clip-path:inset(0 50%)}
+#quiz .end{position:absolute;top:0;bottom:0;width:var(--end);pointer-events:none}
+#quiz .left{left:calc(50% - var(--end)*.5)}#quiz .right{right:calc(50% - var(--end)*.5)}
+/* El símbolo recogido vuela al centro; al llegar deja paso al cuadro. */
+#quiz .seal{position:absolute;left:50%;top:50%;width:150px;height:128px;margin:-64px 0 0 -75px;background:url(../assets/simbolo-contorno.svg) center/contain no-repeat;opacity:0;pointer-events:none;z-index:1}
+#quiz[data-step=fly] .seal{opacity:1}#quiz[data-step=open] .seal{transform:scale(1.5);transition:opacity .3s,transform .3s}
+#quiz[data-step=fly] .end{opacity:0}#quiz[data-step=open] .end{opacity:1}
+#quiz:is([data-step=open],[data-step=answer]) .sheet{clip-path:inset(0);transition:clip-path var(--open) cubic-bezier(.2,.8,.3,1)}
+#quiz:is([data-step=open],[data-step=answer]) .end{transition:left var(--open) cubic-bezier(.2,.8,.3,1),right var(--open) cubic-bezier(.2,.8,.3,1)}
+#quiz[data-step=close] .sheet{transition:clip-path var(--close) ease-in}#quiz[data-step=close] .end{transition:left var(--close) ease-in,right var(--close) ease-in}
+#quiz:is([data-step=open],[data-step=answer]) .left{left:calc(var(--end)*-.5)}#quiz:is([data-step=open],[data-step=answer]) .right{right:calc(var(--end)*-.5)}
+#quiz[data-step=gone]{visibility:hidden}
+#quiz h2{font-size:clamp(20px,3vw,26px);line-height:1.25;text-wrap:balance}
+#options{display:grid;gap:10px}
+#options button{display:flex;align-items:center;gap:12px;text-align:start;min-height:54px;font-size:17px;color:inherit;opacity:0}
+#quiz:is([data-step=answer],[data-step=close]) #options button{animation:asoma .28s calc(var(--i)*.06s) cubic-bezier(.2,1.5,.4,1) forwards}
+@keyframes asoma{from{opacity:0;transform:translateY(14px)}to{opacity:1;transform:none}}
+#quiz[data-result]:not([data-result=""]) #options button{animation:none;opacity:.45}#quiz #options button[data-mark]{opacity:1!important}#quiz [data-mark=ok]{animation:late .3s!important}#quiz [data-mark=no]{animation:niega .3s!important}
+@keyframes late{50%{transform:scale(1.03)}}@keyframes niega{25%,75%{transform:translateX(-7px)}50%{transform:translateX(7px)}}
+/* Tiempo que queda: aparece con las respuestas y se pone rojo si se agota. */
+.clock{height:10px;border-radius:5px;background:#0000001f;overflow:hidden;opacity:0;transition:opacity .25s}#quiz:is([data-step=answer],[data-step=close]) .clock{opacity:1}
+.clock i{display:block;height:100%;border-radius:5px;background:var(--reloj);transform-origin:0 50%}
+#verdict{position:absolute;clip-path:inset(50%)}#quiz[data-result=late] #verdict{position:static;clip-path:none;text-align:center;font-weight:700}
+kbd{font:800 15px "Open Sauce One",sans-serif;flex:none;width:34px;height:30px;display:grid;place-items:center}
+#quiz :focus-visible{outline-color:var(--noche)}
+
+/* Símbolo: los dos hexágonos se separan y la pregunta aparece entre ellos. El borde toma el color del suelo del escenario. */
+#quiz[data-look=simbolo]{--texto:#1a1230;--end:76px;--reloj:var(--cian)}
+[data-look=simbolo] .sheet{background:#fffdf7;border-radius:16px;border-bottom:12px solid var(--cap);box-shadow:inset 0 -5px 0 var(--cap2);padding-inline:58px}
+#quiz[data-look=simbolo] .end{top:-36px;bottom:auto;height:calc(var(--end)*.87);clip-path:polygon(25% 0,75% 0,100% 50%,75% 100%,25% 100%,0 50%)}
+[data-look=simbolo] .left{background:var(--cian)}[data-look=simbolo] .right{background:var(--rojo)}
+[data-look=simbolo] h2{font-family:"Open Sauce One",system-ui,sans-serif;font-stretch:normal;font-weight:800;text-transform:none}
+[data-look=simbolo] #options button{background:#e3f6f5;border:0;border-radius:10px;box-shadow:inset 0 -5px 0 #b4e2e0}
+[data-look=simbolo] #options button:hover:enabled{background:#c9f0ee}
+[data-look=simbolo] kbd{background:var(--cian);color:var(--noche);clip-path:polygon(25% 0,75% 0,100% 50%,75% 100%,25% 100%,0 50%)}
+[data-look=simbolo] #options [data-mark=ok]{background:#35c26a;box-shadow:inset 0 -5px 0 #1f9a4d}[data-look=simbolo] [data-mark=ok] kbd{background:#fff}
+[data-look=simbolo] #options [data-mark=no]{background:#ff5a52;color:#fff;box-shadow:inset 0 -5px 0 #c8302a}[data-look=simbolo] [data-mark=no] kbd{background:#fff;color:#c8302a}
+
+/* Papiro: un rollo que se desenrolla hacia los lados. */
+#quiz[data-look=papiro]{--texto:#3b2415;--end:34px;--reloj:#b3202f;width:min(700px,calc(100% - 56px))}
+[data-look=papiro] .sheet{padding:34px 52px 32px;background:
+  linear-gradient(90deg,#8a5a2b80,#c9985500 9%,#c9985500 91%,#8a5a2b80),
+  radial-gradient(60px 26px at 14% 88%,#c08d4a4d,#0000),radial-gradient(90px 40px at 88% 12%,#c08d4a40,#0000),
+  repeating-linear-gradient(1deg,#b9853f1c 0 1px,#0000 1px 6px),repeating-linear-gradient(90deg,#fff4d033 0 2px,#0000 2px 9px),#f0daa6}
+[data-look=papiro] .end{top:-12px;bottom:-12px;border-radius:9px;background:linear-gradient(90deg,#b98544,#f7e6b8 32%,#efd79f 58%,#a87337)}
+[data-look=papiro] .end::before,[data-look=papiro] .end::after{content:"";position:absolute;left:7px;right:7px;height:24px;background:radial-gradient(circle at 50% 7px,#ffe08a 0 3px,#e0a93b 4px 8px,#0000 9px),linear-gradient(#6b3f20,#6b3f20) 50% 100%/12px 14px no-repeat}
+[data-look=papiro] .end::before{top:-22px}[data-look=papiro] .end::after{bottom:-22px;transform:scaleY(-1)}
+[data-look=papiro] :is(h2,#options span,#verdict){font-family:Georgia,"Times New Roman",serif}
+[data-look=papiro] h2{font-stretch:normal;font-weight:700;font-style:italic;text-transform:none;text-align:center;font-size:clamp(21px,3.2vw,28px)}
+[data-look=papiro] #options button{background:#fff6da80;border:0;border-radius:3px;border-bottom:2px solid #8a5a2b80;font-size:18px;font-weight:400}
+[data-look=papiro] #options button:hover:enabled{background:#fff6dae6}
+[data-look=papiro] kbd{width:32px;height:32px;border-radius:50%;background:#b3202f;color:#fff3dc;box-shadow:0 0 0 3px #d63244}
+[data-look=papiro] #options [data-mark=ok]{background:#3c7a4b;color:#fffbea;border-color:#22512f}[data-look=papiro] [data-mark=ok] kbd{background:#22512f;box-shadow:0 0 0 3px #a9d6a0}
+[data-look=papiro] #options [data-mark=no]{background:#b8382b;color:#fffbea;border-color:#7a1d14}
+
+@media(max-width:520px),(max-height:560px){#quiz[data-look=simbolo]{--end:48px}#quiz[data-look=simbolo] .end{top:-20px}}
+@media(max-width:520px){#quiz .sheet,[data-look=papiro] .sheet{padding:24px 30px;gap:10px}#options button{min-height:48px;font-size:16px;padding:6px 10px}}
+@media(max-height:560px){#quiz{top:50%;width:min(720px,calc(100% - 80px))}#quiz .sheet{padding-block:14px;gap:8px;max-height:calc(100vh - 40px)}#quiz h2{font-size:19px}#options{gap:6px}#options button{min-height:44px;padding-block:4px}}
+@media(prefers-reduced-motion:reduce){#quiz :is(.sheet,.end){transition:none!important}#quiz #options button{animation:none!important;opacity:1}}
+
+/* Ventana de puntos (src/view/points.js): se abre hacia los lados, como la pregunta, y cada cosa brota con su dibujo del juego. */
+#points{color-scheme:light;--end:34px;--mas:#007a7a;--menos:#c8302a;position:fixed;left:50%;top:50%;transform:translate(-50%,-50%);width:min(680px,calc(100% - 56px));color:var(--texto,#1a1230)}
+#points .sheet{display:grid;gap:16px;max-height:calc(100vh - 48px);overflow:auto;padding:28px 44px 26px;animation:abre .5s cubic-bezier(.2,.8,.3,1)}
+#points .end{position:absolute;top:0;bottom:0;width:var(--end)}#points .left{left:calc(var(--end)*-.5);animation:izquierda .5s cubic-bezier(.2,.8,.3,1)}#points .right{right:calc(var(--end)*-.5);animation:derecha .5s cubic-bezier(.2,.8,.3,1)}
+#points h2{font-size:clamp(20px,3vw,26px);line-height:1.2;text-align:center}
+#values{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:1fr 1fr;gap:12px 20px}
+#values li{display:flex;gap:12px;align-items:center;animation:brota .5s cubic-bezier(.2,1.5,.4,1) backwards;animation-delay:calc(.3s + var(--i)*.06s)}#values canvas{flex:none;width:56px;height:56px}
+#values span{display:block;font-size:16px;line-height:1.2}#values b{font-family:Archivo,"Arial Black",system-ui,sans-serif;font-stretch:125%;font-weight:850;font-size:21px;line-height:1.2;color:var(--mas)}#values .less b{color:var(--menos)}
+#values .time{grid-column:1/-1}#values small{display:block;font-size:14px;line-height:1.35}
+#points .row{justify-content:center;gap:10px 22px}#points label{display:flex;align-items:center;gap:10px;min-height:44px;cursor:pointer}#known{width:22px;height:22px;margin:0;accent-color:var(--mas)}#points :focus-visible{outline-color:var(--noche)}
+#points[data-look=simbolo] .end{display:none}
+#points[data-look=papiro]{--texto:#3b2415;--mas:#2f6b3e;--menos:#a32020}#points[data-look=papiro] .end{top:-12px;bottom:-12px}#points[data-look=papiro] .big{background:#b3202f;color:#fff3dc}#points[data-look=papiro] .big:hover{background:#d63244!important}#points[data-look=papiro] :is(#values :is(span,small),label){font-family:Georgia,"Times New Roman",serif}
+@keyframes abre{from{clip-path:inset(0 50%)}to{clip-path:inset(0)}}@keyframes izquierda{from{left:calc(50% - var(--end)*.5)}}@keyframes derecha{from{right:calc(50% - var(--end)*.5)}}@keyframes brota{from{scale:.5;opacity:0}}
+@media(max-width:520px){#points .sheet{padding:22px 24px 16px;gap:10px}#values{gap:9px 8px}#values li{gap:7px}#values canvas{width:42px;height:42px}#values span{font-size:14px}#values b{font-size:16px}#values small{font-size:13px}#points .row{gap:4px 16px}#points .big{font-size:16px;padding:8px 18px}}
+@media(max-height:560px){#points{width:min(790px,calc(100% - 56px))}#points .sheet{gap:9px;padding:16px 34px 12px}#values{grid-template-columns:repeat(4,1fr);gap:8px 10px}#values li{gap:8px}#values canvas{width:42px;height:42px}#values span{font-size:13px}#values b{font-size:16px}#values small{font-size:13px}}
+
+/* Lienzo: un cuadro con marco de oro; el telón se abre del centro a los lados y se queda recogido. */
+:is(#quiz,#points)[data-look=lienzo]{--texto:#2b1a10;--end:64px;--reloj:#b3202f;--marco:20px}
+#quiz[data-look=lienzo]{width:min(720px,calc(100% - 72px))}
+[data-look=lienzo] .sheet{background:radial-gradient(70% 60% at 50% 40%,#ffe9b4,#fff3d6)}
+#quiz[data-look=lienzo] .sheet{padding:34px 84px 30px;clip-path:none;visibility:hidden}
+#quiz[data-look=lienzo]:is([data-step=open],[data-step=answer],[data-step=close]) .sheet{visibility:visible}
+/* Marco: molduras de oro y perlas, por delante de la tela. */
+:is(#quiz,#points)[data-look=lienzo]::after{content:"";position:absolute;inset:calc(var(--marco)*-1);pointer-events:none;border-radius:8px;z-index:2;
+  border:var(--marco) solid;border-image:linear-gradient(160deg,#ffe79a,#d99a2b 22%,#8a5a14 48%,#e0a93b 70%,#ffe79a) 1;
+  box-shadow:0 0 0 3px #6b430e,0 14px 40px #0008,inset 0 0 0 4px #6b430e,inset 0 0 22px #6b430e66}
+#quiz[data-look=lienzo][data-step=fly]::after{opacity:0}#quiz[data-look=lienzo]::after{transition:opacity .16s}
+/* Telón: dos paños que nacen juntos en el centro. */
+[data-look=lienzo] .end{z-index:1;background:repeating-linear-gradient(90deg,#7d0f22 0 7px,#c01f38 11px 20px,#e8455a 23px 25px,#c01f38 28px 33px,#7d0f22 40px);box-shadow:0 0 14px #3a0610a0}
+#quiz[data-look=lienzo] .end{top:0;bottom:0;width:50%;transition:none}
+#quiz[data-look=lienzo] .left{left:0;border-radius:0 0 60% 0/0 0 12% 0}#quiz[data-look=lienzo] .right{right:0;border-radius:0 0 0 60%/0 0 0 12%}
+#quiz[data-look=lienzo]:is([data-step=open],[data-step=answer]) .end{width:var(--end);transition:width var(--open) cubic-bezier(.3,.7,.3,1);clip-path:polygon(0 0,100% 0,92% 34%,58% 100%,0 100%)}
+#quiz[data-look=lienzo]:is([data-step=open],[data-step=answer]) .right{clip-path:polygon(0 0,100% 0,100% 100%,42% 100%,8% 34%)}
+#quiz[data-look=lienzo]:is([data-step=open],[data-step=answer]) .left{left:0}#quiz[data-look=lienzo]:is([data-step=open],[data-step=answer]) .right{right:0}
+#quiz[data-look=lienzo][data-step=close] .end{width:50.5%;transition:width var(--close) ease-in}
+[data-look=lienzo] h2{font-family:"Open Sauce One",system-ui,sans-serif;font-stretch:normal;font-weight:800;text-transform:none;text-align:center}
+[data-look=lienzo] #options button{background:#ffffffd9;border:0;border-bottom:4px solid #c98a22;border-radius:5px}
+[data-look=lienzo] #options button:hover:enabled{background:#fff}
+[data-look=lienzo] kbd{color:#fff3dc;background:#b3202f;border-radius:50%;width:32px;height:32px}
+[data-look=lienzo] #options [data-mark=ok]{background:#35c26a;border-color:#1f9a4d}[data-look=lienzo] [data-mark=ok] kbd{background:#fff;color:#1a1230}
+[data-look=lienzo] #options [data-mark=no]{background:#c8302a;color:#fff;border-color:#7a1d14}[data-look=lienzo] [data-mark=no] kbd{background:#fff;color:#c8302a}
+#points[data-look=lienzo]{--mas:#1f6b45;--menos:#b3202f}#points[data-look=lienzo] .end{display:none}#points[data-look=lienzo] .big{background:#b3202f;color:#fff3dc}#points[data-look=lienzo] .big:hover{background:#d63244!important}
+@media(max-width:520px){:is(#quiz,#points)[data-look=lienzo]{--end:30px;--marco:13px}#quiz[data-look=lienzo] .sheet{padding:24px 40px 22px}#quiz[data-look=lienzo]{width:calc(100% - 40px)}}
+@media(max-height:560px){#quiz[data-look=lienzo] .sheet{padding-block:14px}}

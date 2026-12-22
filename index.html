@@ -1,0 +1,183 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<title>Ibercover Challenge</title>
+<meta name="claude:search" content="Prototipo jugable de un videojuego de plataformas 2D de desplazamiento lateral, en español. Se anda, corre y salta con teclado, mando o pantalla táctil; al golpear un bloque con la cabeza sale un símbolo que, al recogerlo, abre una pregunta; si se acierta, el personaje crece. Al final hay puntuación y ranking por mundo. Lleva la marca de Ibercover Studio, con dibujo de colores vivos y formas suaves.">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#0f0f0f">
+<link rel="icon" href="assets/icono/favicon.png" type="image/png">
+<link rel="apple-touch-icon" href="assets/icono/icono-ios.png">
+<link rel="manifest" href="manifest.json">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Ibercover">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<link rel="stylesheet" href="css/style.css">
+<link rel="stylesheet" href="css/preguntas.css">
+<link rel="stylesheet" href="css/online.css">
+</head>
+<body data-mode="menu" class="starting">
+<canvas id="game" aria-label="Juego de plataformas"></canvas>
+
+<header id="hud">
+  <p><i class="coin"></i><span id="coins" aria-label="Monedas"></span> <canvas id="gem" aria-hidden="true"></canvas><span id="gems" aria-label="Gemas"></span> <i class="ask"></i><span id="hits" aria-label="Aciertos"></span></p>
+  <p class="end"><span id="time" aria-label="Tiempo"></span> <small>Caídas <span id="falls"></span></small></p>
+</header>
+<button id="gear" type="button" aria-label="Ajustes" aria-expanded="false" aria-controls="panel"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9.4" stroke-width="3.2" stroke-dasharray="3.69 3.69"/><circle cx="12" cy="12" r="5.9" stroke-width="4.4"/></svg></button>
+
+<canvas id="brand" aria-hidden="true"></canvas>
+<main id="menu">
+  <img class="logo" src="assets/ibercover-studio-oscuro.png" alt="Ibercover Studio" width="900" height="601">
+  <h1>Ibercover Challenge <small>Elige un proyecto</small></h1>
+  <div id="worlds"></div>
+  <p id="intro" aria-live="polite"></p>
+  <button id="play" type="button" aria-label="Jugar" title="Jugar"><svg viewBox="2 2 64 56" aria-hidden="true"><g stroke-width="3.4" stroke-linejoin="round"><polygon class="back" points="64,33 51.5,54.6 26.5,54.6 14,33 26.5,11.4 51.5,11.4"/><polygon class="front" points="56,27 43.5,48.6 18.5,48.6 6,27 18.5,5.4 43.5,5.4"/><path class="icon" d="M25 17.5v19L42 27z"/></g></svg></button>
+  <div class="row"><button id="how" type="button">Cómo se juega</button><button id="worth" type="button">Puntos</button><button id="ranks" type="button">Ranking</button></div>
+</main>
+
+<section id="help" class="card">
+  <h2>Cómo se juega</h2>
+  <ol>
+    <li><i class="ico run"></i><div><b>Corre y salta</b><span class="keyboard">Izquierda y derecha para moverte, arriba para saltar y abajo para agacharte. Mantén Espacio para correr: así cruzas los huecos grandes. Si tu teclado no responde con las tres teclas a la vez, corre con Mayús.</span><span class="tactil">Para cruzar los huecos grandes, mantén Correr y desliza el pulgar hasta Saltar.</span></div></li>
+    <li><i class="ico block"></i><div><b>Golpea los bloques</b><span>Dales con la cabeza y alcanza el símbolo que sale antes de que se escape.</span></div></li>
+    <li><i class="ico sign"></i><div><b>Acierta y crece</b><span>Tienes unos segundos para responder. Si eres grande, aguantas un golpe más y rompes ladrillos.<em id="power-tip"> La última pregunta te da un superpoder para el enemigo final: con Correr, lanzas un ataque en cada pulsación.</em></span></div></li>
+  </ol>
+  <button id="ready" class="big" type="button">Entendido</button>
+</section>
+
+<section id="points" role="dialog" aria-modal="true" aria-labelledby="points-title">
+  <div class="sheet">
+    <h2 id="points-title">Cómo se puntúa</h2>
+    <ul id="values"></ul>
+    <div class="row"><button id="go" class="big" type="button">Empezar</button><label><input id="known" type="checkbox"> No volver a mostrar</label></div>
+  </div>
+  <i class="end left"></i><i class="end right"></i>
+</section>
+
+<section id="quiz" role="dialog" aria-modal="true" aria-labelledby="q" tabindex="-1">
+  <div class="sheet">
+    <h2 id="q"></h2>
+    <div id="options"></div>
+    <p id="verdict" aria-live="assertive"></p>
+    <div class="clock" aria-hidden="true"><i id="time-left"></i></div>
+  </div>
+  <i class="seal"></i><i class="end left"></i><i class="end right"></i>
+</section>
+
+<section id="won" class="card">
+  <h2>¡Meta!</h2>
+  <p id="total"></p>
+  <table id="parts"></table>
+  <form id="form"><label for="name">Tu nombre en el ranking</label><div class="row"><input id="name" maxlength="16" autocomplete="nickname" required><button id="send" type="submit">Guardar marca</button></div></form>
+  <p id="saved" aria-live="polite"></p>
+  <p id="opened" hidden></p>
+  <div class="row"><button id="again" class="big" type="button">Otra vez</button><button id="skip" type="button">Ver ranking</button></div>
+</section>
+
+<section id="board" class="card">
+  <h2>Ranking</h2><p id="note" aria-live="polite"></p>
+  <div class="picker" id="tabs"></div>
+  <table><thead><tr><th scope="col">N.º</th><th scope="col">Nombre</th><th scope="col">Aciertos</th><th scope="col">Tiempo</th><th scope="col">Puntos</th></tr></thead><tbody id="rows"></tbody></table>
+  <p id="where"></p>
+  <div class="row"><button id="replay" class="big" type="button">Jugar</button><button id="back" type="button">Menú</button></div>
+</section>
+
+<aside id="panel" aria-label="Ajustes">
+  <button id="resume" type="button">Seguir jugando</button>
+  <button id="restart" type="button">Empezar de nuevo</button>
+  <button id="worth2" type="button">Cómo se puntúa</button>
+  <button id="mute" type="button">Sonido: sí</button>
+  <button id="full" type="button" hidden>Pantalla completa: no</button>
+  <button id="exit" type="button">Volver al menú</button>
+  <div id="lab">
+    <h2>Escenario</h2><div class="picker" id="themes"></div>
+    <h2>Protagonista</h2><div class="picker" id="skins"></div>
+    <button id="boxes" type="button" aria-pressed="false">Ver colisiones</button>
+    <p class="keys keyboard">Teclas: T escenario, C protagonista, H colisiones.</p>
+  </div>
+</aside>
+
+<canvas id="splash" role="img" aria-label="Ibercover Challenge, de Ibercover Studio"></canvas>
+<div id="touch">
+  <div><button data-touch="left" type="button" aria-label="Izquierda"><svg viewBox="0 0 24 24"><path d="M16 4 7 12l9 8z"/></svg></button><button data-touch="right" type="button" aria-label="Derecha"><svg viewBox="0 0 24 24"><path d="m8 4 9 8-9 8z"/></svg></button><button id="crouch" data-touch="down" type="button" aria-label="Agacharse" hidden><svg viewBox="0 0 24 24"><path d="m4 8 8 9 8-9z"/></svg></button></div>
+  <div><button data-touch="run" type="button">Correr</button><button data-touch="jump" type="button">Saltar</button></div>
+</div>
+
+<!-- 1. Motor: reglas, físicas, puntuación y preguntas -->
+<script src="src/config.js"></script>
+<script src="src/core/trig.js"></script>
+<script src="src/core/tuning.js"></script>
+<script src="src/core/level.js"></script>
+<script src="src/core/traps.js"></script>
+<script src="src/core/boss.js"></script>
+<script src="src/core/world.js"></script>
+<script src="src/core/score.js"></script>
+<script src="src/core/quiz.js"></script>
+<script src="src/core/replay.js"></script>
+<!-- 2. Aspecto: un archivo por escenario y por personaje -->
+<script src="src/themes/base.js"></script>
+<script src="src/themes/pradera.js"></script>
+<script src="src/themes/gruta.js"></script>
+<script src="src/themes/comun.js"></script>
+<script src="src/themes/camoes-comun.js"></script>
+<script src="src/themes/camoes-lisboa.js"></script>
+<script src="src/themes/camoes-rua.js"></script>
+<script src="src/themes/camoes-rio.js"></script>
+<script src="src/themes/camoes-paraiso.js"></script>
+<script src="src/themes/camoes-fuego.js"></script>
+<script src="src/themes/camoes-mar.js"></script>
+<script src="src/themes/camoes-calma.js"></script>
+<script src="src/themes/camoes-letras.js"></script>
+<script src="src/themes/goya-comun.js"></script>
+<script src="src/themes/goya-vida.js"></script>
+<script src="src/themes/goya-amanecer.js"></script>
+<script src="src/themes/goya-fuendetodos.js"></script>
+<script src="src/themes/goya-retablo.js"></script>
+<script src="src/themes/goya-ebro.js"></script>
+<script src="src/themes/goya-calles.js"></script>
+<script src="src/themes/goya-pilar.js"></script>
+<script src="src/themes/goya-italia.js"></script>
+<script src="src/themes/goya-palacio.js"></script>
+<script src="src/themes/goya-caprichos.js"></script>
+<script src="src/themes/goya-desastres.js"></script>
+<script src="src/themes/goya-burdeos.js"></script>
+<script src="src/themes/goya-fachada.js"></script>
+<script src="src/bosses/olvido.js"></script>
+<script src="src/bosses/buho.js"></script>
+<script src="src/skins/base.js"></script>
+<script src="src/skins/brote.js"></script>
+<script src="src/skins/lumo.js"></script>
+<script src="src/skins/camoes.js"></script>
+<script src="src/skins/goya.js"></script>
+<!-- 3. Mundos: nivel + preguntas + escenario + protagonista -->
+<script src="src/levels/nivel-1.js"></script>
+<script src="src/levels/camoes.js"></script>
+<script src="src/levels/goya.js"></script>
+<script src="src/quizzes/ejemplo.js"></script>
+<script src="src/quizzes/camoes.js"></script>
+<script src="src/quizzes/goya.js"></script>
+<script src="src/worlds/prueba.js"></script>
+<script src="src/worlds/camoes.js"></script>
+<script src="src/worlds/goya.js"></script>
+<!-- 4. Presentación y arranque -->
+<script src="src/view/terrain.js"></script>
+<script src="src/view/audio.js"></script>
+<script src="src/view/soundtrack.js"></script>
+<script src="src/view/backdrop.js"></script>
+<script src="src/view/camera.js"></script>
+<script src="src/view/boss.js"></script>
+<script src="src/view/renderer.js"></script>
+<script src="src/view/menu.js"></script>
+<script src="src/view/points.js"></script>
+<script src="src/view/splash.js"></script>
+<script src="src/input.js"></script>
+<script src="src/ranking.js"></script>
+<!-- 5. Versión con ranking global: sin src/online/servidor.js configurado, el juego funciona como siempre -->
+<script src="src/online/version.js"></script>
+<script src="src/online/servidor.js"></script>
+<script src="src/online/cuenta.js"></script>
+<script src="src/main.js"></script>
+<script src="src/online/pantallas.js"></script>
+</body>
+</html>

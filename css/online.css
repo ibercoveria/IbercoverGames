@@ -1,0 +1,10 @@
+/* Versión con ranking global (src/online): nick, cuenta, jugadores e instalación */
+dialog.card{margin:0;color:#fff;width:min(460px,calc(100% - 24px))}dialog.card:not([open]){display:none}dialog::backdrop{background:#0d0b1ec7}
+dialog form{display:grid;gap:12px}dialog form label{margin:0;font-weight:400}dialog input{width:100%!important}dialog .say:empty{display:none}
+dialog .who{font-weight:800;font-size:19px;overflow-wrap:anywhere}dialog .code{font-family:Archivo,"Arial Black",system-ui,sans-serif;font-stretch:125%;font-weight:850;font-size:26px;letter-spacing:.06em;text-align:center;user-select:all;-webkit-user-select:all}
+dialog .quiet{background:none;border-color:#0000;text-decoration:underline;text-underline-offset:3px;font-weight:400}
+dialog ol{margin:0;padding-left:1.3em;display:grid;gap:6px}
+.people{list-style:none;margin:0;padding:0;display:grid}.people li{display:grid;gap:8px;padding:12px 0;border-top:1px solid #ffffff26}.people b{overflow-wrap:anywhere}.people small{display:block;font-size:14px;color:#ffffffc8}.people button{font-size:14px;padding:6px 10px}
+#play:disabled{opacity:.35}#play:disabled .back{animation:none}
+#opened{display:flex;flex-wrap:wrap;gap:8px;align-items:center;justify-content:center}#opened button{background:var(--cian);color:var(--noche);border-color:var(--cian)}
+#menu>:is(#me,#install){position:absolute;top:calc(10px + env(safe-area-inset-top,0px));font-size:14px;padding:6px 12px}#me{right:calc(12px + env(safe-area-inset-right,0px));max-width:min(9.5em,34vw);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}#install{left:calc(12px + env(safe-area-inset-left,0px))}
