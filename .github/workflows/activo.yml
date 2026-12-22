@@ -14,7 +14,7 @@ jobs:
   activo:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - name: Consultar el ranking
         run: |
           url=$(sed -n "s/.*G\.SERVER = '\([^']*\)'.*/\1/p" src/online/servidor.js)
