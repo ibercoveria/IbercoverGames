@@ -1,6 +1,6 @@
 // Sonidos sintetizados a partir de theme.sounds. Para usar archivos bastaría cambiar play().
 (function (G) {
-  let ac = null, master = null, level = 1, tune = null;
+  let ac = null, master = null, dull = null, ring = null, level = 1, tune = null;
   function note(out, v, [at, len, ...hz], t0, beat) {
     for (const f of hz) {
       const t = t0 + at * beat, d = len * beat, g = ac.createGain(); let o; if (t < ac.currentTime) continue;
@@ -11,13 +11,13 @@
     }
   }
   // Con la página oculta la melodía se para, y sigue donde estaba al volver.
-  document.addEventListener('visibilitychange', () => { if (!tune) return; if (document.hidden) ac.suspend(); else ac.resume()?.catch?.(() => {}); });
+  document.addEventListener('visibilitychange', () => { if (!tune && !ring) return; if (document.hidden) ac.suspend(); else ac.resume()?.catch?.(() => {}); });
 
   G.audio = {
     muted: false,
     // Volumen general de los efectos; la banda sonora lo sube para que se oigan sobre la música.
     level(v) { if (master && v !== level) { level = v; master.gain.setTargetAtTime(.8 * v, ac.currentTime, .1); } },
-    unlock() { try { ac ??= new AudioContext(); if (!master) { master = ac.createGain(); master.gain.value = .8; master.connect(ac.destination); } ac.resume()?.catch?.(() => {}); } catch { ac = null; } },
+    unlock() { try { ac ??= new AudioContext(); if (!master) { master = ac.createGain(); master.gain.value = .8; dull = ac.createBiquadFilter(); dull.type = 'lowpass'; dull.Q.value = .3; dull.frequency.value = 20000; master.connect(dull).connect(ac.destination); } ac.resume()?.catch?.(() => {}); } catch { ac = null; } },
     play(def, pitch = 1) {
       if (!def || !master || this.muted || ac.state !== 'running') return;
       def.notes.forEach((hz, i) => {
@@ -27,6 +27,13 @@
         g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(def.vol, t + .008); g.gain.exponentialRampToValueAtTime(.001, t + def.dur * 1.3);
         o.connect(g).connect(master); o.start(t); o.stop(t + def.dur * 1.4);
       });
+    },
+    // Sordera: un pitido de oídos que baja enseguida y queda muy suave, y los efectos se oyen apagados. Al recuperarse, todo vuelve poco a poco.
+    deaf(on) {
+      if (!master || on === !!ring) return; const t = ac.currentTime, f = dull.frequency; f.cancelScheduledValues(t); f.setValueAtTime(f.value, t); f.exponentialRampToValueAtTime(on ? 950 : 20000, t + (on ? .5 : 3));
+      if (!on) { const { out, osc, vol } = ring; ring = null; vol.gain.cancelScheduledValues(t); vol.gain.setTargetAtTime(0, t, .6); setTimeout(() => { osc.forEach(o => o.stop()); out.disconnect(); }, 4000); return; }
+      const out = ac.createGain(), vol = ac.createGain(), osc = [[2093, 1], [2099, .6], [1046.5, .25]].map(([hz, v]) => { const o = ac.createOscillator(), g = ac.createGain(); o.frequency.value = hz; g.gain.value = v; o.connect(g).connect(vol); o.start(t); return o; }); // dos tonos casi iguales: el pitido late despacio
+      vol.gain.setValueAtTime(0, t); vol.gain.linearRampToValueAtTime(.045, t + .25); vol.gain.setTargetAtTime(.007, t + 1.1, 1.3); out.gain.value = this.muted ? 0 : 1; vol.connect(out).connect(ac.destination); ring = { out, osc, vol };
     },
     // Melodía: { beat, voices: [{ wave, vol, notes: [[golpe, duración, Hz...]] }] }. Hz 0 es percusión.
     // then: melodía que empieza en su golpe `at` y se repite, compás a compás, hasta quiet().
@@ -47,7 +54,7 @@
     },
     // Se despide con un fundido (fade: segundos).
     quiet(fade = .8) { if (!tune) return; const { out, timer } = tune; clearInterval(timer); tune = null; out.gain.setTargetAtTime(0, ac.currentTime, fade / 4); setTimeout(() => out.disconnect(), fade * 2000); },
-    mute(v) { this.muted = v; tune?.out.gain.setTargetAtTime(v ? 0 : 1, ac.currentTime, .04); }
+    mute(v) { this.muted = v; ring?.out.gain.setTargetAtTime(v ? 0 : 1, ac.currentTime, .04); tune?.out.gain.setTargetAtTime(v ? 0 : 1, ac.currentTime, .04); }
   };
   // Fanfarria de la meta, compuesta para el juego (re mayor). Va al compás de los saltitos: un golpe, un salto.
   const SEMI = { C: 0, D: 2, E: 4, F: 5, G: 7, A: 9, B: 11 };

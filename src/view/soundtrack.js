@@ -36,7 +36,7 @@
   }
 
   function enter(id) {
-    zone = id; const z = sound.zones?.[id]; if (!z) return; // sin ficha: sigue lo que estuviera sonando
+    zone = id; const z = sound.zones?.[id]; G.audio.deaf(!!z?.deaf); if (!z) return; // sin ficha: sigue lo que estuviera sonando
     if (z.music && music[front].url !== url(z.music)) {
       const other = music[1 - front]; if (other.url !== url(z.music)) { other.load(url(z.music)); other.mix = 0; }
       front = 1 - front;
@@ -49,20 +49,21 @@
     // Hay que llamarlo desde un clic o una tecla. Al repetir partida no corta lo que ya suena.
     start(def) {
       if (def !== sound) this.stop();
-      sound = def || null; zone = null; if (!speaking) wait = VOICE_DELAY; if (!sound) return;
+      sound = def || null; zone = null; G.audio.deaf(false); if (!speaking) wait = VOICE_DELAY; if (!sound) return;
       if (!music) {
         music = [channel(true), channel(true)]; voice = channel(false);
         for (const n of ['ended', 'error']) voice.a.addEventListener(n, () => { if (voice.url) { speaking = leaving = false; wait = PAUSE; } });
       }
       [...music, voice].forEach(c => c.unlock()); ctx?.resume?.();
     },
-    stop() { if (!music) return; for (const c of [...music, voice]) { c.a.pause(); c.url = ''; c.mix = 0; } speaking = leaving = false; say = 1; sound = null; master = 0; duck = rest = 1; G.audio.level(1); },
+    stop() { if (!music) return; for (const c of [...music, voice]) { c.a.pause(); c.url = ''; c.mix = 0; } speaking = leaving = false; say = 1; sound = null; master = 0; duck = rest = 1; G.audio.level(1); G.audio.deaf(false); },
     get speaking() { return speaking; },
     // zoneId: escenario donde está el jugador; solo cambia la música. Las preguntas no tocan el sonido de fondo.
     // done: partida terminada, la voz se despide poco a poco. hush: suenan la fanfarria y la fiesta (audio.js); la música del mundo se retira hasta la siguiente partida.
     update(dt, zoneId, { active, hush, done }) {
       if (!sound) return;
       master = clamp(master + (active ? dt / 1.2 : -dt / FADE_OUT)); if (!active && !master) return this.stop();
+      if (hush || !active) G.audio.deaf(false); else if (sound.zones?.[zoneId]?.deaf) G.audio.deaf(true); // la sordera llega de golpe y se va al asentarse en otro escenario
       rest = clamp(rest + (hush ? -dt / FADE_OUT : dt / 2)); if (done && speaking) leaving = true;
       if (active && !hush) settle(dt, zoneId);
       const on = G.audio.muted ? 0 : master * master;

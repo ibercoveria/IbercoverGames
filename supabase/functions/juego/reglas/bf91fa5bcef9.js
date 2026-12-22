@@ -648,11 +648,11 @@ export default (function (globalThis) {
       if (s.asking >= 0 || s.won || s.dying || o.t < RISE || !near({ x: o.x + o.w / 2, y: o.y + o.h / 2 }, 22)) return true;
       s.carry.push({ block: o.block, x: o.x + o.w / 2, y: o.y + o.h / 2, fresh: true }); return false;
     });
-    // La pregunta solo se abre en suelo firme: si se coge en el aire o sobre algo que se mueve, el símbolo acompaña al jugador hasta que pisa.
+    // La pregunta se abre en suelo firme o sobre una plataforma colgada (lámparas): si se coge en el aire o sobre otra cosa que se mueve, el símbolo acompaña al jugador hasta entonces.
     s.hold = Math.max(0, s.hold - dt);
     if (s.carry.length && s.asking < 0 && !s.won && !s.dying) {
       const o = s.carry[0];
-      if (p.grounded && p.ride < 0 && !s.hold) {
+      if (p.grounded && (p.ride < 0 || L.movers[p.ride].swing) && !s.hold) {
         s.carry.shift(); s.asking = o.block; p.safe = Math.max(p.safe, 1); p.buffer = 0;
         emit('question', o.fresh ? o.x : p.x + p.w / 2, o.fresh ? o.y : p.y - G.CARRY, { index: o.block });
       } else if (o.fresh) emit('carry', o.x, o.y);
@@ -1140,9 +1140,9 @@ export default (function (globalThis) {
         '..............................',
         '..............................',
         '..............?........ooo....',
-        '..............................',
-        '........ooo............###....',
-        '.P.................E...###....',
+        '..........................##..',
+        '........ooo.............####..',
+        '.P.................E..######..',
         '##############################'] },
       { name: 'Zaragoza despierta: la plaza', rows: [
         '..............',
@@ -1153,7 +1153,7 @@ export default (function (globalThis) {
         '..............',
         '...oo.........',
         '..............',
-        '..............',
+        '.......E......',
         '###########...'] },
       { name: 'Fuendetodos: el trigal', themeId: 'goya-fuendetodos', rows: [
         '..........................',
@@ -1162,9 +1162,9 @@ export default (function (globalThis) {
         '..........................',
         '......oo...............===',
         '.............B?B..........',
-        '.....====.................',
+        '.....====............E....',
         '....................###...',
-        '.C..........E.......###...',
+        '.C..........E...E.#####...',
         '##########################'],
         decor: [{ x: 3, kind: 'hito', text: ['Fuendetodos', '1746'] }, { x: 9, kind: 'cuna' }] },
       { name: 'Fuendetodos: el manteo del pelele', rows: [
@@ -1175,8 +1175,8 @@ export default (function (globalThis) {
         '....................',
         '....................',
         '....................',
-        '....................',
-        '.....S.......E......',
+        '...........##.......',
+        '.....S...E.##..E....',
         '#################...'] },
       { name: 'El taller del dorador: los andamios', themeId: 'goya-retablo', rows: [
         '......................',
@@ -1186,8 +1186,8 @@ export default (function (globalThis) {
         '.................oo...',
         '...........oo.........',
         '................====..',
-        '..........====........',
-        '.C................E...',
+        '..........====......##',
+        '.C.....E..........E.##',
         '#########......#######'],
         decor: [{ x: 3.4, kind: 'hito', text: ['El taller', 'de su padre'] }] },
       { name: 'El taller del dorador: el retablo', rows: [
@@ -1195,11 +1195,11 @@ export default (function (globalThis) {
         '....*...............',
         '....................',
         '....................',
-        '....................',
-        '....................',
+        '...............o....',
+        '..............===...',
         '..........oo........',
-        '....................',
-        '.............E......',
+        '..........===.......',
+        '...........E...E....',
         '##......#########...'],
         movers: [{ x: 3, y: 8, toY: 5, w: 3, period: 4 }] },
       { name: 'El Ebro: sopla el cierzo', themeId: 'goya-ebro', rows: [
@@ -1210,8 +1210,8 @@ export default (function (globalThis) {
         '..........................',
         '.......?..................',
         '..............ooo....oo...',
-        '..........................',
-        '.C.................E......',
+        '..........##..............',
+        '.C........##.......E......',
         '##############...####..###'],
         decor: [{ x: 3.2, kind: 'hito', text: ['Camino de', 'Zaragoza'] }],
         wind: { dir: -1, period: 4.8, blow: 2.2 } },
@@ -1224,7 +1224,7 @@ export default (function (globalThis) {
         '............................',
         '......ooo.....ooo...........',
         '............................',
-        '............................',
+        '.......................E....',
         '###.................#####...'],
         wind: { dir: -1, period: 4.8, blow: 2.2 },
         movers: [{ x: 4, y: 9, toX: 8, w: 3, period: 4.6 }, { x: 12, y: 9, toX: 16, w: 3, period: 4.6, phase: .5 }] },
@@ -1247,9 +1247,9 @@ export default (function (globalThis) {
         '............===...',
         '..................',
         '....?....o........',
-        '........===.......',
-        '..................',
-        '.........E........',
+        '........===.E.....',
+        '...........###....',
+        '.......E...###....',
         '###############...'] },
       { name: 'El viaje a Italia: el barco', themeId: 'goya-italia', rows: [
         '..............................',
@@ -1259,8 +1259,8 @@ export default (function (globalThis) {
         '..............................',
         '............oo........?.......',
         '..........o....o..............',
-        '..............................',
-        '.C........................E...',
+        '............................##',
+        '.C........................E.##',
         '########..........############'],
         movers: [{ x: 9, y: 9, toX: 14, w: 3, period: 6 }],
         decor: [{ x: 4.6, kind: 'mapa', from: 'Zaragoza', to: 'Roma', sea: 1, text: 'Viaje a Italia, 1770' }, { x: 19.6, kind: 'hito', text: ['Roma', '1770'] }] },
@@ -1272,8 +1272,8 @@ export default (function (globalThis) {
         '..................',
         '...oo.............',
         '........##........',
-        '...##...##........',
-        '...##...##....E...',
+        '...##...##..##....',
+        '...##.E.##..##.E..',
         '##################'] },
       { name: 'El viaje a Italia: la vuelta', rows: [
         '..................',
@@ -1309,8 +1309,8 @@ export default (function (globalThis) {
         '..............o...........',
         '..........................',
         '.............===..........',
-        '......===.................',
-        '....................E.....',
+        '......===............##...',
+        '...................E.##...',
         '#####............######...'],
         decor: [{ x: 1.4, kind: 'josefa', name: 'Josefa Bayeu', role: 'su mujer' }],
         movers: [{ x: 10, y: 5, w: 3, blink: { period: 4.4, on: 2.9, phase: .3 } }] },
@@ -1322,8 +1322,8 @@ export default (function (globalThis) {
         '...................o.o.....o.o............',
         '........?.................................',
         '..........................................',
-        '..........................................',
-        '.C...................................E....',
+        '.....................................##...',
+        '.C.................................E.##E..',
         '##################..............##########'],
         decor: [{ x: 4, kind: 'mapa', from: 'Zaragoza', to: 'Madrid', text: 'A Madrid, 1775' }, { x: 14.5, kind: 'hito', text: ['Pintor de cámara', '1789'] }],
         movers: [{ x: 10, y: 6, w: 3, period: 3.8, swing: { len: 4.5, deg: 22 } }, { x: 20, y: 7, w: 3, period: 4.2, swing: { len: 5, deg: 25 } }, { x: 27, y: 7, w: 3, period: 4.2, phase: .5, swing: { len: 5, deg: 25 } }] },
@@ -1358,8 +1358,8 @@ export default (function (globalThis) {
         '....oo................',
         '......................',
         '...====........V......',
-        '......................',
-        '........E.............',
+        '............##........',
+        '........E...##...E....',
         '###################...'] },
       { name: 'Los Desastres: los cañones', themeId: 'goya-desastres', rows: [
         '..........................................',
@@ -1392,9 +1392,9 @@ export default (function (globalThis) {
         '..................................',
         '........oo........................',
         '............................oo....',
-        '.......====....ooo................',
+        '.......====....ooo.====...........',
         '............................##....',
-        '.C.........E...........E....##....',
+        '.C.........E...........E..####....',
         '###############...################'],
         decor: [{ x: 4, kind: 'mapa', from: 'Madrid', to: 'Burdeos', text: 'A Burdeos, 1824' }],
         drops: [{ x: 5, period: 3, phase: .1 }, { x: 13, period: 2.8, phase: .55 }, { x: 20, period: 3.2, phase: .3 }, { x: 25, period: 3, phase: .8 }] },
@@ -1464,6 +1464,7 @@ export default (function (globalThis) {
 // Preguntas del mundo de Camões. Borrador. Las de temática están contrastadas con fuentes;
 // las de proyecto y tecnología salen de la explicación de Carlos (22-12-2026).
 // Los id identifican la pregunta en el ranking: no se cambian ni se reutilizan.
+// Salen sueltas y en cualquier orden: cada una debe entenderse sola, sin dar por sabido de qué poema, sala o proyección habla.
 (function (G) {
   G.registerQuiz({ id: 'camoes', questions: [
     { id: 'camoes-obra', tag: 'tematica', q: '¿Cuál es la obra más famosa de Luís de Camões?', options: ['Os Lusíadas', 'La Divina Comedia', 'El Quijote'], answer: 0, explain: 'Os Lusíadas es el gran poema épico de Portugal.' },
@@ -1472,28 +1473,29 @@ export default (function (globalThis) {
     { id: 'camoes-publicacion', tag: 'tematica', q: '¿En qué año se publicó Os Lusíadas?', options: ['1492', '1572', '1755'], answer: 1, explain: 'Se imprimió en Lisboa en 1572.' },
     { id: 'camoes-ojo', tag: 'tematica', q: '¿Qué perdió Camões luchando cerca de Ceuta?', options: ['Una mano', 'El ojo derecho', 'Una pierna'], answer: 1, explain: 'Por eso sus retratos lo muestran con un ojo cerrado.' },
     { id: 'camoes-naufragio', tag: 'tematica', q: '¿Qué salvó Camões de un naufragio?', options: ['Un cofre de oro', 'Un mapa secreto', 'El manuscrito de su poema'], answer: 2, explain: 'Su barco se hundió cerca del delta del Mekong y él conservó el manuscrito.' },
-    { id: 'camoes-tagides', tag: 'tematica', q: '¿Quiénes son las Tágides?', options: ['Ninfas del río Tajo', 'Reinas de Portugal', 'Naves de la flota'], answer: 0, explain: 'Camões les pide inspiración al empezar Os Lusíadas.' },
+    { id: 'camoes-tagides', tag: 'tematica', q: '¿Quiénes son las Tágides en Os Lusíadas?', options: ['Ninfas del río Tajo', 'Reinas de Portugal', 'Naves de la flota'], answer: 0, explain: 'Camões les pide inspiración al empezar Os Lusíadas.' },
     { id: 'camoes-adamastor', tag: 'tematica', q: '¿Quién es Adamastor en Os Lusíadas?', options: ['Un rey de la India', 'Un gigante del mar', 'El piloto del barco'], answer: 1, explain: 'Es el gigante que amenaza a los navegantes junto al cabo de Buena Esperanza.' },
     { id: 'camoes-cantos', tag: 'tematica', q: '¿En cuántos cantos se divide Os Lusíadas?', options: ['Cinco', 'Diez', 'Veinticuatro'], answer: 1, explain: 'Son diez cantos y 1.102 estrofas.' },
-    { id: 'camoes-dia', tag: 'tematica', q: '¿Qué se celebra el 10 de junio?', options: ['El Día de Portugal', 'El Día del Libro', 'El Día del Mar'], answer: 0, explain: 'La fiesta nacional de Portugal recuerda la muerte del poeta.' },
-    { id: 'camoes-dioses', tag: 'tematica', q: '¿Qué diosa protege a los portugueses en el poema?', options: ['Venus', 'Minerva', 'Diana'], answer: 0, explain: 'Venus los ayuda, mientras que Baco intenta frenarlos.' },
+    { id: 'camoes-dia', tag: 'tematica', q: '¿Qué fiesta recuerda a Camões el 10 de junio?', options: ['El Día de Portugal', 'El Día del Libro', 'El Día del Mar'], answer: 0, explain: 'La fiesta nacional de Portugal recuerda la muerte del poeta.' },
+    { id: 'camoes-dioses', tag: 'tematica', q: '¿Qué diosa protege a la flota en Os Lusíadas?', options: ['Venus', 'Minerva', 'Diana'], answer: 0, explain: 'Venus los ayuda, mientras que Baco intenta frenarlos.' },
     { id: 'camoes-lusiadas', tag: 'tematica', q: '¿A quiénes llama Camões «lusíadas»?', options: ['A los portugueses', 'A los dioses del mar', 'A los poetas'], answer: 0, explain: 'Significa «hijos de Luso», es decir, los portugueses.' },
-    { id: 'camoes-verso-amor', tag: 'tematica', q: '¿Cómo sigue «Amor é fogo que arde sem se…»?', options: ['ver', 'apagar', 'queimar'], answer: 0, explain: '«Amor é fogo que arde sem se ver» abre uno de sus sonetos más conocidos.' },
+    { id: 'camoes-verso-amor', tag: 'tematica', q: 'Completa a Camões: «Amor é fogo que arde sem se…»', options: ['ver', 'apagar', 'queimar'], answer: 0, explain: '«Amor é fogo que arde sem se ver» abre uno de sus sonetos más conocidos.' },
     { id: 'camoes-dinamene', tag: 'tematica', q: '¿Quién es Dinamene en los sonetos de Camões?', options: ['Su hermana', 'La amada que perdió en el mar', 'La reina de Portugal'], answer: 1, explain: 'La tradición cuenta que murió en un naufragio.' },
     { id: 'camoes-borges', tag: 'tematica', q: '¿Quién escribió «Destino y obra de Camoens»?', options: ['Miguel de Cervantes', 'Jorge Luis Borges', 'Pablo Neruda'], answer: 1, explain: 'El escritor argentino dedicó este texto al poeta portugués.' },
     { id: 'camoes-isla', tag: 'tematica', q: '¿Qué prepara Venus en Os Lusíadas?', options: ['Una isla paradisíaca', 'Un barco nuevo', 'Una tormenta'], answer: 0, explain: 'Es la Isla de los Amores, llena de frutas, flores y ninfas.' },
-    { id: 'proyecto-lugar', tag: 'proyecto', q: '¿Dónde se instaló el proyecto de Camões?', options: ['Museo del Prado', 'Biblioteca Nacional de España', 'Palacio Real'], answer: 1, explain: 'Formó parte de la exposición sobre el poeta, en Madrid.' },
-    { id: 'proyecto-inicio', tag: 'proyecto', q: '¿Con qué escena empieza el recorrido?', options: ['Una lluvia de letras', 'Un naufragio', 'Una vista de Lisboa'], answer: 2, explain: 'Lisboa es el origen del poeta y aparece en sus versos.' },
-    { id: 'proyecto-valle', tag: 'proyecto', q: '¿Qué le pasa al paisaje seco del proyecto?', options: ['Revive', 'Se inunda', 'Se cubre de nieve'], answer: 0, explain: 'Pasa de estar muerto a llenarse de vida.' },
-    { id: 'proyecto-fuego', tag: 'proyecto', q: '¿Qué palabra da paso a la parte más oscura?', options: ['Viento', 'Fuego', 'Noche'], answer: 1, explain: 'Tras ella llegan el mar embravecido y el naufragio.' },
-    { id: 'proyecto-letras', tag: 'proyecto', q: '¿Qué cae del cielo antes de los poemas?', options: ['Pétalos', 'Letras', 'Monedas'], answer: 1, explain: 'La lluvia de letras nos sumerge en el mundo de la poesía.' },
-    { id: 'proyecto-proyeccion', tag: 'tecnologia', q: '¿Dónde se proyectaban las imágenes?', options: ['En el techo', 'En el suelo y una pared', 'En las cuatro paredes'], answer: 1, explain: 'La pared frontal y el suelo formaban una sola escena.' },
-    { id: 'proyecto-espejos', tag: 'tecnologia', q: '¿De qué eran las paredes laterales de la sala?', options: ['De espejo', 'De tela', 'De madera'], answer: 0, explain: 'Los espejos prolongaban la proyección a los lados.' },
-    { id: 'proyecto-entrada', tag: 'proyecto', q: '¿Por dónde entraba el público a la sala?', options: ['Por el techo', 'Por la pared libre', 'Por un espejo'], answer: 1, explain: 'Una pared proyectaba, dos eran espejos y la cuarta era el acceso.' }
+    { id: 'proyecto-lugar', tag: 'proyecto', q: '¿En qué edificio se vio la proyección de Camões?', options: ['Museo del Prado', 'Biblioteca Nacional de España', 'Palacio Real'], answer: 1, explain: 'Formó parte de la exposición sobre el poeta, en Madrid.' },
+    { id: 'proyecto-inicio', tag: 'proyecto', q: '¿Con qué escena empieza la proyección de Camões?', options: ['Una lluvia de letras', 'Un naufragio', 'Una vista de Lisboa'], answer: 2, explain: 'Lisboa es el origen del poeta y aparece en sus versos.' },
+    { id: 'proyecto-valle', tag: 'proyecto', q: 'Proyección de Camões: ¿qué hace el paisaje seco?', options: ['Revive', 'Se inunda', 'Se cubre de nieve'], answer: 0, explain: 'Pasa de estar muerto a llenarse de vida.' },
+    { id: 'proyecto-fuego', tag: 'proyecto', q: 'Proyección de Camões: ¿qué palabra da paso al mar?', options: ['Viento', 'Fuego', 'Noche'], answer: 1, explain: 'Tras ella llegan el mar embravecido y el naufragio.' },
+    { id: 'proyecto-letras', tag: 'proyecto', q: 'Proyección de Camões: ¿qué cae del cielo?', options: ['Pétalos', 'Letras', 'Monedas'], answer: 1, explain: 'La lluvia de letras nos sumerge en el mundo de la poesía.' },
+    { id: 'proyecto-proyeccion', tag: 'tecnologia', q: 'Proyección de Camões: ¿en qué parte de la sala?', options: ['En el techo', 'En el suelo y una pared', 'En las cuatro paredes'], answer: 1, explain: 'La pared frontal y el suelo formaban una sola escena.' },
+    { id: 'proyecto-espejos', tag: 'tecnologia', q: 'Proyección de Camões: ¿de qué eran los laterales?', options: ['De espejo', 'De tela', 'De madera'], answer: 0, explain: 'Los espejos prolongaban la proyección a los lados.' },
+    { id: 'proyecto-entrada', tag: 'proyecto', q: '¿Por dónde se entraba a la proyección de Camões?', options: ['Por el techo', 'Por la pared libre', 'Por un espejo'], answer: 1, explain: 'Una pared proyectaba, dos eran espejos y la cuarta era el acceso.' }
   ] });
 })(globalThis.G ??= {});
 // Preguntas del mundo de Goya: vida y obra contrastadas con fuentes; las del proyecto salen del guión del espectáculo.
-// Hasta 50 letras la pregunta y 60 entre las respuestas. Los id identifican la pregunta en el ranking: no se cambian ni se reutilizan.
+// Salen al azar: cada pregunta se entiende sola, sin «esa» ni «el show» a secas.
+// Hasta unas 50 letras la pregunta y 60 entre las respuestas. Los id identifican la pregunta en el ranking: no se cambian ni se reutilizan.
 (function (G) {
   G.registerQuiz({ id: 'goya', questions: [
     { id: 'goya-pueblo', tag: 'tematica', q: '¿En qué pueblo nació Goya?', options: ['Belchite', 'Fuendetodos', 'Calatayud'], answer: 1 },
@@ -1503,22 +1505,22 @@ export default (function (globalThis) {
     { id: 'goya-italia', tag: 'tematica', q: '¿A qué país viajó Goya para aprender arte?', options: ['Francia', 'Italia', 'Inglaterra'], answer: 1 },
     { id: 'goya-pilar', tag: 'tematica', q: '¿Qué pintó Goya en la Basílica del Pilar?', options: ['Frescos', 'Vidrieras', 'Tapices'], answer: 0 },
     { id: 'goya-josefa', tag: 'tematica', q: '¿Con quién se casó Goya?', options: ['La duquesa de Alba', 'Agustina de Aragón', 'Josefa Bayeu'], answer: 2 },
-    { id: 'goya-corte', tag: 'tematica', q: '¿Qué fue Goya en la corte?', options: ['Arquitecto real', 'Pintor de cámara', 'Músico'], answer: 1 },
+    { id: 'goya-corte', tag: 'tematica', q: '¿Qué cargo tuvo Goya en la corte del rey?', options: ['Arquitecto real', 'Pintor de cámara', 'Músico'], answer: 1 },
     { id: 'goya-sordera', tag: 'tematica', q: '¿Qué sentido perdió Goya?', options: ['La vista', 'El olfato', 'El oído'], answer: 2 },
-    { id: 'goya-razon', tag: 'tematica', q: '¿Qué produce el sueño de la razón?', options: ['Poemas', 'Monstruos', 'Riquezas'], answer: 1 },
+    { id: 'goya-razon', tag: 'tematica', q: 'Según Goya, ¿qué produce el sueño de la razón?', options: ['Poemas', 'Monstruos', 'Riquezas'], answer: 1 },
     { id: 'goya-caprichos', tag: 'tematica', q: '¿Qué son Los Caprichos de Goya?', options: ['Grabados', 'Esculturas', 'Poemas'], answer: 0 },
     { id: 'goya-desastres', tag: 'tematica', q: '¿Qué denuncia Goya en Los desastres?', options: ['La peste', 'La guerra', 'Las tormentas'], answer: 1 },
-    { id: 'goya-agustina', tag: 'tematica', q: '¿Quién disparó el cañón en el sitio de Zaragoza?', options: ['Agustina de Aragón', 'Josefa Bayeu', 'La maja'], answer: 0 },
+    { id: 'goya-agustina', tag: 'tematica', q: '¿Qué heroína disparó un cañón en Zaragoza?', options: ['Agustina de Aragón', 'Josefa Bayeu', 'La maja'], answer: 0 },
     { id: 'goya-quinta', tag: 'tematica', q: '¿Qué pintó Goya en los muros de su casa?', options: ['Bodegones', 'Mapas', 'Las Pinturas negras'], answer: 2 },
     { id: 'goya-sombrero', tag: 'tematica', q: '¿Qué ponía Goya en su sombrero para pintar?', options: ['Plumas', 'Pinceles', 'Velas'], answer: 2 },
     { id: 'goya-burdeos', tag: 'tematica', q: '¿En qué ciudad murió Goya?', options: ['Roma', 'Madrid', 'Burdeos'], answer: 2 },
-    { id: 'proyecto-goya-edificio', tag: 'proyecto', q: '¿Sobre qué edificio se proyectó el show?', options: ['La Lonja', 'El Ayuntamiento', 'La Aljafería'], answer: 1 },
-    { id: 'proyecto-goya-basilica', tag: 'proyecto', q: '¿Qué basílica está junto a esa fachada?', options: ['El Pilar', 'La Seo', 'San Pedro'], answer: 0 },
-    { id: 'proyecto-goya-titulo', tag: 'proyecto', q: '¿Cómo sigue el título, «La memoria de la…»?', options: ['noche', 'luz', 'piedra'], answer: 1 },
-    { id: 'proyecto-goya-inicio', tag: 'proyecto', q: '¿Con qué se dibuja la fachada al empezar?', options: ['Carboncillo', 'Acuarela', 'Tiza de colores'], answer: 0 },
-    { id: 'proyecto-goya-buho', tag: 'proyecto', q: '¿Qué ave vuela entre las llamas?', options: ['Un águila', 'Un cuervo', 'Un búho'], answer: 2 },
-    { id: 'proyecto-goya-telon', tag: 'proyecto', q: '¿De qué color es el telón que abre la corte?', options: ['Azul', 'Rojo', 'Verde'], answer: 1 },
-    { id: 'proyecto-goya-2028', tag: 'proyecto', q: '¿De qué hará 200 años en 2028?', options: ['De su boda', 'De su nacimiento', 'De su muerte'], answer: 2 },
+    { id: 'proyecto-goya-edificio', tag: 'proyecto', q: '¿En qué edificio se proyectó el show de Goya?', options: ['La Lonja', 'El Ayuntamiento', 'La Aljafería'], answer: 1 },
+    { id: 'proyecto-goya-basilica', tag: 'proyecto', q: '¿Qué basílica hay junto a la fachada del video mapping?', options: ['El Pilar', 'La Seo', 'San Pedro'], answer: 0 },
+    { id: 'proyecto-goya-titulo', tag: 'proyecto', q: '¿Cómo se titula el show de Goya? «La memoria de la…»', options: ['noche', 'luz', 'piedra'], answer: 1 },
+    { id: 'proyecto-goya-inicio', tag: 'proyecto', q: 'En el show de Goya, ¿con qué se dibuja la fachada?', options: ['Carboncillo', 'Acuarela', 'Tiza de colores'], answer: 0 },
+    { id: 'proyecto-goya-buho', tag: 'proyecto', q: 'En el show de Goya, ¿qué ave vuela entre llamas?', options: ['Un águila', 'Un cuervo', 'Un búho'], answer: 2 },
+    { id: 'proyecto-goya-telon', tag: 'proyecto', q: 'En el show de Goya, ¿de qué color es el telón?', options: ['Azul', 'Rojo', 'Verde'], answer: 1 },
+    { id: 'proyecto-goya-2028', tag: 'proyecto', q: '¿Qué hecho de Goya cumplirá 200 años en 2028?', options: ['Su boda', 'Su nacimiento', 'Su muerte'], answer: 2 },
     { id: 'proyecto-goya-mapping', tag: 'tecnologia', q: '¿Qué hace un video mapping?', options: ['Proyecta en un edificio', 'Dibuja mapas', 'Pinta un mural'], answer: 0 }
   ] });
 })(globalThis.G ??= {});
@@ -1546,7 +1548,7 @@ export default (function (globalThis) {
 // Goya: nivel, preguntas, protagonista, escenario inicial y sonido.
 (function (G) {
   // Solo música, sin locuciones: nueve tramos sin voz de la banda sonora del espectáculo, en bucle.
-  const M = n => ({ music: `musica-${n}.mp3` }), AMANECER = M('amanecer'), CALLES = M('calles'), PILAR = M('pilar'), ITALIA = M('italia'), CORTE = M('corte'), CAPRICHOS = M('silencio'), DESASTRES = M('desastres'), BURDEOS = M('burdeos'), LUZ = M('luz');
+  const M = n => ({ music: `musica-${n}.mp3` }), AMANECER = M('amanecer'), CALLES = M('calles'), PILAR = M('pilar'), ITALIA = M('italia'), CORTE = M('corte'), CAPRICHOS = { ...M('silencio'), deaf: true }, DESASTRES = M('desastres'), BURDEOS = M('burdeos'), LUZ = M('luz');
   G.registerWorld({ id: 'goya', name: 'Francisco de Goya', levelId: 'goya', quizId: 'goya', skinId: 'goya', themeId: 'goya-amanecer', quizLook: 'lienzo', gems: 'paletas',
     intro: 'De Fuendetodos a Burdeos, entre la luz y la tinta: reúne las paletas y devuelve el color a la fachada de Zaragoza.',
     sound: { base: 'assets/audio/goya/', zones: {

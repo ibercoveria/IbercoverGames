@@ -23,12 +23,22 @@
     c.restore(); };
   const eye = (c, x, y, s, p, look = 0) => { if (p.blink) return K.blade(c, [[x - 4 * s, y], [x, y + 2.4 * s], [x + 4 * s, y]], 3 * s, C.ink); D.ellipse(c, x, y, 5 * s, 6.6 * s, '#fff'); D.ellipse(c, x + 1.2 * s, y + s + p.air * 2, 2.8 * s, 4.2 * s, C.ink); D.circle(c, x + 2 * s, y - s + p.air * 2, 1.2 * s, '#fff'); };
 
+  // La sordera: al entrar en los Caprichos un golpe de silencio sale de su cabeza, se lleva la mano al oído y las ondas del sonido se le deshacen antes de llegar.
+  // Devuelve cuánto tiene la mano en el oído, de 0 a 1. Si se queda quieto, repite el gesto de vez en cuando.
+  let sordo = null; const oido = p => { if (p.theme !== 'goya-caprichos') { sordo = null; return 0; } if (sordo === null || p.t < sordo) sordo = p.t; const s = p.t - sordo, r = (s - 5) % 6, q = s < 4 ? Math.min(s / .3, (3.6 - s) / .4) : s > 5 && p.speed < .08 && p.grounded ? Math.min(r / .3, (2.4 - r) / .4) : 0; return Math.max(0, Math.min(1, q)); };
+  const arco = (c, x, y, r, a, b, w, col) => K.blade(c, [0, 1, 2, 3, 4].map(i => { const q = a + (b - a) * i / 4; return [x + Math.cos(q) * r, y + Math.sin(q) * r]; }), w, col);
+  const ondas = (c, x, y, p, k) => { const s = p.t - sordo, A = c.globalAlpha;
+    if (s < 2.2) for (let i = 0; i < 3; i++) { const u = (s - i * .28) / 1.5; if (u <= 0 || u >= 1) continue; c.globalAlpha = A * (1 - u) ** 1.4 * .85; const r = 30 + 300 * (1 - (1 - u) ** 2); for (let j = 0; j < 5; j++) arco(c, x, y, r, j * 1.257 + i * .5, j * 1.257 + i * .5 + 1.05, 9 * (1 - u) + 2, '#f6ebd2'); }
+    if (k > 0) for (let i = 0; i < 3; i++) { const u = (p.t * .75 + i / 3) % 1, d = 92 - u * 66; c.globalAlpha = A * k * Math.min(1, u * 5) * (u < .6 ? 1 : 0); arco(c, x + 16, y, d, Math.PI - .5, Math.PI + .5, 5.5, '#ffe2a0'); // la onda llega, se rompe y cae en motas
+      if (u >= .6) { const v = (u - .6) / .4; c.globalAlpha = A * k * (1 - v); for (let j = 0; j < 6; j++) { const q = Math.PI - .5 + j * .2; D.circle(c, x + 16 + Math.cos(q) * (52 + v * 5 * (j % 3)), y + Math.sin(q) * 52 + v * v * (22 + j % 2 * 9), 2.6 * (1 - v * .6), '#ffe2a0'); } } }
+    c.globalAlpha = A; };
+
   // PEQUEÑO: el niño de Fuendetodos, con un carboncillo y un sombrero que le viene grande.
   function mini(c, p) {
-    const e = viste(p);
+    const e = viste(p), k = oido(p); if (p.theme === 'goya-caprichos') ondas(c, -14, -40, p, k);
     const [f1, f2] = G.limbs.feet(p, 11), hand = aloft(p) ? [26, -50] : p.grounded ? [19 - Math.sin(p.phase) * 7 * p.speed, -15] : [27, -34], back = p.grounded ? [-16 + Math.sin(p.phase) * 8 * p.speed, -13] : [-20, -26], bob = p.grounded ? Math.abs(Math.sin(p.phase)) * 3 * p.speed + Math.sin(p.t * 2.6) * .8 : 0;
     const shoe = ([x, y, r], far) => { c.save(); c.translate(x * .85, y); c.rotate(r); D.round(c, -6, -15, 11, 9, 2, far ? C.hoseD : C.hose); D.round(c, -8, -9, 18, 10, [5, 8, 4, 4], far ? C.bootD : C.boot); c.restore(); };
-    shoe(f1, 1); K.limb(c, [[-9, -20 - bob], back], 8, 6, C.shirtD); D.circle(c, back[0], back[1], 5, C.skinD);
+    shoe(f1, 1); if (k <= 0) { K.limb(c, [[-9, -20 - bob], back], 8, 6, C.shirtD); D.circle(c, back[0], back[1], 5, C.skinD); }
     c.save(); c.translate(0, -bob); c.rotate(p.lean * .12);
     D.round(c, -13, -26, 27, 19, 9, C.coatD); D.round(c, -10, -26, 24, 17, 8, C.shirt); K.form(c, C.coat, [-12, -25], [-3, -27], [0, -18, 0, -8], [-12, -8], [-15, -16, -12, -25]); K.form(c, C.coat, [14, -24], [9, -27], [8, -16, 8, -8], [13, -8], [16, -16, 14, -24]); D.round(c, -13, -12, 27, 6, 3, C.boot); D.circle(c, 4, -9, 2, C.gold);
     D.ellipse(c, -3, -42, 24, 20, C.hair); for (const [x, y, q] of [[-24, -46, 7], [-26, -37, 7], [-23, -29, 6.4], [-16, -25, 5.6]]) D.circle(c, x, y, q, C.hair); for (const [x, y] of [[-26, -40], [-23, -30]]) K.blade(c, [[x - 2, y + 4], [x - 1, y - 2], [x + 4, y - 3]], 2.4, C.hairL); D.ellipse(c, 2, -41, 21.5, 18.5, C.skin); D.ellipse(c, -14, -38, 4.4, 5.6, C.skinD); D.ellipse(c, 6, -33, 4.6, 3, '#ffb09a'); 
@@ -36,6 +46,7 @@
     eye(c, 4, -42, .92, p); eye(c, 17, -42, .92, p); if (e > 2.5) gafas(c, 4.6, 17.6, -41.6, 7.4); K.form(c, C.hair, [-20, -40], [-22, -58, 10, -62, 24, -50], [14, -51, 9, -49, 5, -46], [2, -50, -3, -50, -7, -45], [-9, -48, -12, -44, -13, -38], [-17, -35, -19, -36, -20, -40]);
     hat(c, 0, -53 - Math.max(0, p.air) * 5, 25, 21, -.13 + Math.sin(p.phase) * .04 * p.speed, 0, p.t); c.restore(); shoe(f2);
     c.save(); c.translate(...hand); c.rotate(.5); K.limb(c, [[0, 7], [0, -14]], 5, 2.4, '#3a3036'); c.restore(); K.limb(c, [[10, -20 - bob], hand], 8, 6.4, C.shirt); D.circle(c, hand[0], hand[1], 5.4, C.skin);
+    if (k > 0) { const X = back[0] + (-21 - back[0]) * k, Y = back[1] + (-38 - bob - back[1]) * k; K.limb(c, [[-9, -20 - bob], [(X - 9) / 2 - 9 * k, (Y - 20 - bob) / 2 + 3], [X, Y]], 8, 6.4, C.shirt); D.ellipse(c, X, Y, 5, 6.6, C.skin, -.3); K.blade(c, [[X + 2, Y - 6], [X - 4, Y - 2], [X - 1, Y + 6]], 2, C.skinD); }
   }
 
   const head = (c, p, power) => { // cabeza del pintor adulto: patillas largas, pelo revuelto, mirada viva
@@ -48,19 +59,20 @@
 
   // GRANDE: el pintor, con levita, paleta y pincel.
   function big(c, p) {
-    p.edad = viste(p);
+    p.edad = viste(p); const mano = oido(p); if (p.theme === 'goya-caprichos') ondas(c, -9, -84, p, mano);
     const k = Math.min(1, p.speed * 1.3), up = Math.max(0, p.air) * 18, sway = p.speed * 20 + Math.sin(p.t * 2.4) * 2, feet = G.limbs.feet(p, 17).map(([x, y, r]) => [x * 1.1, y * 1.5, r]), [f1, f2] = feet, bob = p.grounded ? Math.abs(Math.sin(p.phase)) * 5 * p.speed + Math.sin(p.t * 2.2) : 0;
     const back = p.grounded ? (p.anim === 'win' ? [-32, -84] : [-25 + Math.sin(p.phase) * 13 * k, -43]) : [-31, -60], hand = aloft(p) ? [33, -97] : p.grounded ? [25 - Math.sin(p.phase) * 11 * k, -48] : [33, -64];
     const leg = (f, hip, far) => { const kx = (hip + f[0]) / 2 + 4, ky = (-36 + f[1]) / 2 - 4; K.limb(c, [[hip, -38 - bob], [kx, ky], [f[0], f[1] - 12]], 11, 8, far ? C.hoseD : C.hose); c.save(); c.translate(f[0], f[1]); c.rotate(f[2]); D.round(c, -8, -21, 15, 20, 4, far ? C.bootD : C.boot); D.round(c, -9, -10, 24, 11, [4, 9, 3, 3], far ? C.bootD : C.boot); D.round(c, -10, -23, 19, 5, 2.5, far ? C.boot : '#8a5230'); c.restore(); };
     leg(f1, -5, 1); c.save(); c.translate(0, -bob); c.rotate(p.lean * .06); // faldones
     K.form(c, C.coatD, [-15, -48], [-20 - sway * .5, -36 - up * .4, -24 - sway, -26 - up, -25 - sway, -15 - up], [-14 - sway * .6, -14 - up * .7, -3, -20], [2, -46]); c.restore();
-    K.limb(c, [[-13, -63 - bob], [(-13 + back[0]) / 2 - 5, (-63 + back[1]) / 2 + 2], back], 11, 8.5, C.coatD); c.save(); c.translate(back[0] - 5, back[1] - 3); c.rotate(-.25); palette(c, .86); c.restore(); D.circle(c, back[0], back[1], 5.4, C.skinD); leg(f2, 6);
+    if (mano <= 0) K.limb(c, [[-13, -63 - bob], [(-13 + back[0]) / 2 - 5, (-63 + back[1]) / 2 + 2], back], 11, 8.5, C.coatD); c.save(); c.translate(back[0] - 5 + mano * 7, back[1] - 3); c.rotate(-.25); palette(c, .86); c.restore(); if (mano <= 0) D.circle(c, back[0], back[1], 5.4, C.skinD); leg(f2, 6);
     c.save(); c.translate(0, -bob); c.rotate(p.lean * .06);
     K.form(c, C.coat, [-15, -69], [15, -69], [20, -54, 15, -37], [-13, -37], [-20, -54, -15, -69]); K.form(c, C.vest, [0, -67], [13, -67], [15, -52, 12, -38], [3, -38], [2, -54, 0, -67]); D.round(c, 2, -42, 12, 6, 2, C.vestD); for (const y of [-55, -49, -43]) D.circle(c, 8, y, 1.7, '#fff6d8');
     K.form(c, C.coatL, [-3, -69], [4, -66, 5, -58, 2, -48], [-3, -56, -9, -60, -3, -69]); K.form(c, C.coatL, [14, -69], [19, -62, 17, -54, 12, -48], [12, -58, 14, -69]); D.ellipse(c, -13, -65, 7, 6, C.coatL); D.circle(c, -4, -45, 1.8, C.gold);
     cravat(c); head(c, p); hat(c, 1, -98 - Math.max(0, p.air) * 6, 21, 21, -.05, 0, p.t); c.restore();
     c.save(); c.translate(...hand); c.rotate(aloft(p) ? .15 : .42); brush(c, 46); c.restore();
     const ex = (13 + hand[0]) / 2 + (aloft(p) ? 5 : 0), ey = (-63 - bob + hand[1]) / 2 + 5; K.limb(c, [[13, -63 - bob], [ex, ey], hand], 11.5, 8.5, C.coat); D.circle(c, 13, -63 - bob, 6.4, C.coatL); D.round(c, hand[0] - 6, hand[1] - 1, 9, 6, 3, C.shirt); D.circle(c, hand[0], hand[1], 5.8, C.skin);
+    if (mano > 0) { const X = back[0] + (-17 - back[0]) * mano, Y = back[1] + (-84 - bob - back[1]) * mano; K.limb(c, [[-13, -62 - bob], [(X - 13) / 2 - 15 * mano, (Y - 62 - bob) / 2 + 9], [X, Y]], 11, 8.5, C.coat); D.circle(c, -13, -62 - bob, 6, C.coatL); D.ellipse(c, X, Y, 5.4, 7.4, C.skin, -.3); K.blade(c, [[X + 2, Y - 7], [X - 4, Y - 2], [X - 1, Y + 7]], 2.2, C.skinD); }
   }
 
   // SUPERPODER: Goya de la luz. Sombrero con las velas encendidas, levita de pan de oro, capa y un pincel como una lanza.
