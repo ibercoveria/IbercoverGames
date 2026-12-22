@@ -2,7 +2,7 @@ name: Web del juego
 on:
   push:
     branches: [main]
-    paths-ignore: ['supabase/**', 'tests/**', 'README.md']
+    paths-ignore: ['supabase/**', '.github/workflows/activo.yml', 'tests/**', 'README.md']
   workflow_dispatch:
 permissions:
   contents: read
