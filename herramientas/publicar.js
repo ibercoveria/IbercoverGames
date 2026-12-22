@@ -4,7 +4,7 @@
 //  - src/online/version.js: el número de versión y con qué reglas se ha jugado cada partida.
 //  - sw.js: la lista de archivos que se guardan al instalar.
 const fs = require('node:fs'), path = require('node:path'), crypto = require('node:crypto');
-const root = path.join(__dirname, '..'), read = f => fs.readFileSync(path.join(root, f), 'utf8'), write = (f, t) => fs.writeFileSync(path.join(root, f), t), KEEP = 3;
+const root = path.join(__dirname, '..'), read = f => fs.readFileSync(path.join(root, f), 'utf8'), write = (f, t) => fs.writeFileSync(path.join(root, f), t), KEEP = 6;
 const V = 'src/online/version.js', html = read('index.html'), scripts = [...html.matchAll(/<script src="([^"]+)"/g)].map(m => m[1]);
 const rules = scripts.filter(f => f === 'src/config.js' || /^src\/(core|levels|quizzes|worlds)\//.test(f));
 const code = rules.map(f => read(f).trim()).join('\n') + '\n', id = crypto.createHash('sha256').update(code).digest('hex').slice(0, 12), dir = 'supabase/functions/juego/reglas/', list = dir + 'versiones.json';
