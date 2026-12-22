@@ -1,0 +1,28 @@
+name: Web del juego
+on:
+  push:
+    branches: [main]
+    paths-ignore: ['supabase/**', 'tests/**', 'README.md']
+  workflow_dispatch:
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+concurrency: web
+jobs:
+  web:
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.publica.outputs.page_url }}
+    steps:
+      - uses: actions/checkout@v4
+      - name: Preparado con herramientas/publicar.js
+        run: node herramientas/publicar.js && git diff --exit-code
+      - name: Solo el juego
+        run: mkdir web && cp -r index.html manifest.json sw.js assets css src web/
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: web
+      - id: publica
+        uses: actions/deploy-pages@v4
