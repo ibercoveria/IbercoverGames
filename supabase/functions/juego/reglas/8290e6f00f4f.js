@@ -1,3 +1,5 @@
+// Generado por herramientas/publicar.js. No editar.
+export default (function (globalThis) {
 // Mundo con el que arranca el juego. Cada mundo indica su nivel, preguntas, escenario y protagonista.
 // boss: false quita el enemigo final, el superpoder y su tramo de nivel en todos los mundos; lo demás queda igual.
 // route: orden de los mundos en el menú y en el que se van abriendo en la versión con ranking global.
@@ -1555,3 +1557,5 @@
       'goya-tinta': DESASTRES, 'goya-regreso': LUZ
     } } });
 })(globalThis.G ??= {});
+return globalThis.G;
+})({});

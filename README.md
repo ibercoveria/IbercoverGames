@@ -137,8 +137,9 @@ Se activa al poner la dirección del servidor en `src/online/servidor.js`; vací
 - **Mundos:** se abren en el orden de `route` (`src/config.js`). Un mundo nuevo se añade ahí. Los administradores los tienen todos abiertos y ven las herramientas del mundo base.
 - **Nick:** sin correo ni contraseña. Cada dispositivo guarda una llave al azar. Para usar el nick en otro se pide un código en el menú. El dueño nombra administradores, saca del ranking y da códigos a quien pierda el móvil; el primer dueño se pone a mano en la base de datos (`juego.jugadores.rol = 'dueno'`).
 - **Marcas:** `src/core/replay.js` graba las pulsaciones. El servidor (`supabase/functions/juego`) repite la partida con las mismas reglas y calcula los puntos. No impide que alguien programe un robot que juegue bien. Por eso `src/core` debe dar siempre lo mismo: `G.sin` y `G.cos` en vez de los de `Math`, y nada de reloj ni azar. Partidas de hasta 15 minutos de juego.
-- **Base de datos:** `supabase/migrations`. Nada es accesible desde el navegador; solo la función, publicada con `verify_jwt` desactivado porque comprueba ella la llave. `%SITIO%` es la dirección de la web, terminada en `/`.
-- **Antes de publicar:** `node herramientas/publicar.js`. Genera `reglas/` (las tres últimas versiones de las reglas, que el servidor lee de la web), `src/online/version.js` y `sw.js`. Si se olvida, los móviles no se actualizan y las marcas se rechazan.
+- **Base de datos:** `supabase/migrations`. Nada es accesible desde el navegador; solo la función, publicada con `verify_jwt` desactivado porque comprueba ella la llave.
+- **Publicar el servidor:** al subir cambios de `supabase/` a `main`, GitHub aplica la base de datos y la función (`.github/workflows/servidor.yml`, con el secreto `SUPABASE_ACCESS_TOKEN`).
+- **Antes de publicar:** `node herramientas/publicar.js`. Genera `supabase/functions/juego/reglas/` (las tres últimas versiones de las reglas, para el servidor), `src/online/version.js` y `sw.js`. Si se olvida, los móviles no se actualizan y las marcas se rechazan.
 
 ## Tareas habituales
 - **Escenario nuevo:** copia `src/themes/_plantilla.js`, cambia el id y añade su `<script>` en `index.html`. Se ve al ponerlo como `themeId` de una sección del nivel; para probarlo suelto, añádelo a `sandbox.themes` en `src/worlds/prueba.js`.

@@ -1,0 +1,8 @@
+project_id = "pfqdeiqxxgekyhfcuqxr"
+
+[db]
+major_version = 17
+
+[functions.juego]
+entrypoint = "./functions/juego/index.js"
+verify_jwt = false # cada jugador lleva su propia llave y la comprueba la función

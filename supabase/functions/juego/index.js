@@ -1,17 +1,9 @@
 // Servidor del juego. Cada jugador tiene una llave al azar en su dispositivo; aquí solo se conoce su huella.
 // Las marcas no se aceptan: se recibe la partida grabada, se repite con las mismas reglas y se guarda lo que salga.
+import reglas from './reglas/index.js'; // las últimas versiones del motor, los niveles y las preguntas
+
 const env = k => Deno.env.get(k) ?? '', BASE = env('SUPABASE_URL');
 const KEY = (() => { try { const k = JSON.parse(env('SUPABASE_SECRET_KEYS')); return k.default ?? Object.values(k)[0]; } catch { return env('SUPABASE_SERVICE_ROLE_KEY'); } })();
-// La web publica en reglas/ el motor, los niveles y las preguntas de las últimas versiones. El nombre es la huella del contenido.
-const SITIO = env('JUEGO_SITIO') || 'https://ibercoveria.github.io/IbercoverGames/', copias = new Map(); let lista = { hasta: 0, ids: [] };
-async function web(file) { const r = await fetch(SITIO + 'reglas/' + file, { cache: 'no-store' }).catch(() => null); if (!r?.ok) { console.error('reglas', file, r?.status); throw new Fallo('servidor', 503); } return r.text(); }
-async function reglasDe(id) {
-  if (!/^[0-9a-f]{12}$/.test(String(id))) throw new Fallo('version', 409);
-  if (Date.now() > lista.hasta || !lista.ids.includes(id) && Date.now() > lista.hasta - 50_000) lista = { ids: JSON.parse(await web('versiones.json')), hasta: Date.now() + 60_000 };
-  if (!lista.ids.includes(id)) throw new Fallo('version', 409);
-  if (!copias.has(id)) { const code = await web(id + '.js'); if (!(await sha(code)).startsWith(id)) throw new Fallo('servidor', 503); copias.set(id, new Function('globalThis', code + '\nreturn globalThis.G;')({})); }
-  return copias.get(id);
-}
 const MAX_BODY = 400_000, HEX = /^[0-9a-f]{64}$/, UUID = /^[0-9a-f-]{36}$/i;
 
 class Fallo extends Error { constructor(code, status = 400) { super(code); this.code = code; this.status = status; } }
@@ -54,7 +46,7 @@ const acciones = {
   async yo(_, { huella }) { const yo = await db('juego_yo', { p_huella: huella }); if (!yo) throw new Fallo('sesion', 401); return { yo }; },
   async partida({ reglas: version, partida }, { huella }) {
     const yo = await db('juego_yo', { p_huella: huella }); if (!yo) throw new Fallo('sesion', 401);
-    await cupo(`partida:${yo.id}`, 60); const G = await reglasDe(version);
+    await cupo(`partida:${yo.id}`, 60); const G = Object.hasOwn(reglas, String(version)) ? reglas[version] : null; if (!G) throw new Fallo('version', 409);
     const orden = G.config.route, i = orden.indexOf(partida?.world); if (i < 0) throw new Fallo('mundo');
     if (yo.rol === 'jugador' && i > 0 && !yo.superados.includes(orden[i - 1]) && !yo.superados.includes(orden[i])) throw new Fallo('cerrado', 403);
     const datos = { world: partida.world, runs: partida.runs, answers: partida.answers }; let r; try { r = G.replay(datos); } catch { r = { ok: false, why: 'formato' }; }
