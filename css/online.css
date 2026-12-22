@@ -10,6 +10,9 @@ dialog .code{font-family:Archivo,"Arial Black",system-ui,sans-serif;font-stretch
 dialog .version{font-size:14px;color:#ffffffd0}dialog ol{margin:0;padding-left:1.3em;display:grid;gap:6px}
 .people{list-style:none;margin:0;padding:0;display:grid;gap:7px}.people summary{list-style:none;cursor:pointer}.people summary::-webkit-details-marker{display:none}.people .admin .front{fill:var(--cian)}.people .admin .hex text{fill:var(--noche)}
 .people details .row{padding:9px 0 3px}.people details .row button{font-size:14px;padding:6px 11px}.people details .say{padding-top:6px;user-select:text;-webkit-user-select:text}
+/* Código de administrador */
+.key summary{list-style:none;cursor:pointer}.key summary::-webkit-details-marker{display:none}.key summary::after{content:"";flex:none;margin-left:auto;width:9px;height:9px;border:solid #fff;border-width:0 2px 2px 0;transform:rotate(45deg) translate(-2px,-2px);transition:transform .15s}.key[open] summary::after{transform:rotate(-135deg) translate(-2px,-2px)}
+.key .inside{display:grid;gap:9px;padding:9px 0 3px;justify-items:start}
 #play:disabled{opacity:.35}#play:disabled .back{animation:none}
 #opened{display:flex;flex-wrap:wrap;gap:8px;align-items:center;justify-content:center}#opened button{background:var(--cian);color:var(--noche);border-color:var(--cian)}
 /* Esquinas del menú: tu nick y la rueda, igual que la de la partida */

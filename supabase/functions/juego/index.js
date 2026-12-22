@@ -34,9 +34,10 @@ const LETRAS = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789'; // sin las que se confunden
 function codigoNuevo() { let t = ''; while (t.length < 10) { const [b] = crypto.getRandomValues(new Uint8Array(1)); if (b < LETRAS.length * 8) t += LETRAS[b % LETRAS.length]; } return t; }
 
 const acciones = {
-  async alta({ nick }, { ip }) {
+  async alta({ nick, codigo }, { ip }) {
     const n = nickLimpio(nick); await cupo(`alta:${ip}`, 120); // un evento entero puede salir por la misma red
-    const llave = azar(32), yo = await db('juego_alta', { p_nick: n.nick, p_clave: n.clave, p_huella: await sha(llave) });
+    if (codigo) await cupo(`admin:${ip}`, 20);
+    const llave = azar(32), yo = await db('juego_alta', { p_nick: n.nick, p_clave: n.clave, p_huella: await sha(llave), ...(codigo && { p_codigo: await sha(codigoLimpio(codigo)) }) });
     if (!yo) throw new Fallo('nick-usado', 409); return { llave, yo };
   },
   async entrar({ codigo }, { ip }) {
@@ -56,6 +57,13 @@ const acciones = {
   ranking: ({ mundo }, { huella }) => db('juego_ranking', { p_huella: huella, p_mundo: mundo == null ? null : String(mundo) }),
   async codigo({ para }, { huella }) {
     const codigo = codigoNuevo(); await db('juego_codigo', { p_huella: huella, p_codigo: await sha(codigo), p_para: uuid(para, true) }); return { codigo: `${codigo.slice(0, 5)}-${codigo.slice(5)}` };
+  },
+  // Código de administrador: lo crea un administrador (invitar) y quien lo mete pasa a serlo (admin).
+  async invitar(_, { huella }) {
+    await cupo(`invitar:${huella}`, 20); const codigo = codigoNuevo(); await db('juego_invitar', { p_huella: huella, p_codigo: await sha(codigo) }); return { codigo: `${codigo.slice(0, 5)}-${codigo.slice(5)}` };
+  },
+  async admin({ codigo }, { huella, ip }) {
+    await cupo(`admin:${ip}`, 20); await cupo(`admin:${huella}`, 10); return { yo: await db('juego_hacer_admin', { p_huella: huella, p_codigo: await sha(codigoLimpio(codigo)) }) };
   },
   borrar: (_, { huella }) => db('juego_borrar', { p_huella: huella }),
   jugadores: ({ busca }, { huella }) => db('juego_jugadores', { p_huella: huella, p_busca: llano(String(busca ?? '').slice(0, 40)) }),

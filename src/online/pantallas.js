@@ -14,17 +14,26 @@
   const busy = async (b, say, job) => { b.disabled = true; say.textContent = ''; try { return await job(); } catch (e) { say.textContent = e.text || 'No se ha podido. Inténtalo de nuevo.'; } finally { b.disabled = false; } };
   const status = () => { const p = el('p', { className: 'say' }); p.setAttribute('role', 'status'); return p; };
 
+  // --- Código de administrador. Quien lo recibe lo mete en este desplegable, con el nick o en ajustes; vale pegar el mensaje entero.
+  const LINK = location.origin + location.pathname;
+  const adminField = (id, ...kids) => {
+    const input = el('input', { id, autocomplete: 'off', autocapitalize: 'characters', spellcheck: false, placeholder: 'XXXXX-XXXXX' }); input.setAttribute('aria-label', 'Código de administrador');
+    input.oninput = () => { const m = /\b([A-Z0-9]{5})-([A-Z0-9]{5})\b/.exec(input.value); if (m) input.value = m[0]; };
+    return { input, box: el('details', { className: 'key' }, el('summary', { className: 'line' }, hex('i-key'), el('span', {}, el('b', { textContent: 'Código de administrador' }), el('small', { textContent: 'Solo si te han dado uno.' }))), el('div', { className: 'inside' }, input, ...kids)) };
+  };
+
   // --- Nick. Sale la primera vez, encima del menú. Sin conexión se puede jugar y elegirlo después.
   const nick = el('input', { id: 'nick', maxLength: 16, minLength: 3, required: true, autocomplete: 'nickname', spellcheck: false, enterKeyHint: 'go' }), nickSay = status(), nickGo = el('button', { type: 'submit', className: 'big', textContent: 'Entrar' });
   const code = el('input', { id: 'code', maxLength: 12, required: true, autocomplete: 'off', autocapitalize: 'characters', spellcheck: false }), codeSay = status(), codeGo = el('button', { type: 'submit', className: 'big', textContent: 'Usar código' });
   const later = button('Jugar sin conexión', () => { skipped = true; welcome.close(); }); later.hidden = true; let skipped = false;
-  const form1 = el('form', {}, el('label', { htmlFor: 'nick', textContent: 'Tus marcas se guardarán siempre con él y lo verá todo el mundo. Mejor que no sea tu nombre completo.' }), nick, nickSay, el('div', { className: 'row' }, nickGo, button('Ya tengo nick', () => swap(true)), later));
+  const key1 = adminField('key1');
+  const form1 = el('form', {}, el('label', { htmlFor: 'nick', textContent: 'Tus marcas se guardarán siempre con él y lo verá todo el mundo. Mejor que no sea tu nombre completo.' }), nick, key1.box, nickSay, el('div', { className: 'row' }, nickGo, button('Ya tengo nick', () => swap(true)), later));
   const form2 = el('form', { hidden: true }, el('label', { htmlFor: 'code', textContent: 'En el dispositivo donde ya juegas, toca tu nick en el menú y pide un código. Escríbelo aquí.' }), code, codeSay, el('div', { className: 'row' }, codeGo, button('Volver', () => swap(false))));
   const welcome = dialog('welcome', 'Elige tu nick', form1, form2); welcome.dataset.stay = '';
   const swap = on => { form1.hidden = on; form2.hidden = !on; (on ? code : nick).focus(); };
   welcome.addEventListener('cancel', e => e.preventDefault());
   const enter = (b, say, job) => e => { e.preventDefault(); busy(b, say, async () => { try { await job(); welcome.close(); } catch (x) { later.hidden = !['red', 'servidor'].includes(x.code); throw x; } }); };
-  form1.onsubmit = enter(nickGo, nickSay, () => O.register(nick.value)); form2.onsubmit = enter(codeGo, codeSay, () => O.enter(code.value));
+  form1.onsubmit = enter(nickGo, nickSay, () => O.register(nick.value, key1.box.open && key1.input.value.trim() || undefined)); form2.onsubmit = enter(codeGo, codeSay, () => O.enter(code.value));
   const ask = () => { if (O.ready || skipped || welcome.open || document.body.classList.contains('starting') || document.body.dataset.mode !== 'menu') return; nick.value ||= O.nick; welcome.showModal(); swap(false); };
 
   // --- Tu nick
@@ -45,7 +54,7 @@
     rows.replaceChildren(...r.filas.map(p => {
       const act = what => e => busy(e.target, teamSay, async () => { await O.change(p.id, what); await list(); }), admin = p.rol === 'admin', owner = p.rol === 'dueno';
       const key = button('Darle un código', e => busy(e.target, teamSay, async () => { say.textContent = `Código para ${p.nick}: ${await O.code(p.id)}. Vale una vez, durante un día.`; })), say = status();
-      const head = [hex('', [...p.nick][0].toUpperCase()), el('span', {}, el('b', { textContent: p.nick }), el('small', { textContent: [owner ? 'Dueño' : admin ? 'Administrador' : 'Jugador', `${p.superados} de ${G.config.route.length} mundos`, p.oculto && 'fuera del ranking'].filter(Boolean).join(' · ') }))];
+      const head = [hex('', [...p.nick][0].toUpperCase()), el('span', {}, el('b', { textContent: p.nick }), el('small', { textContent: [owner ? 'Dueño' : admin ? 'Administrador' : 'Jugador', `${p.superados} de ${G.config.route.length} mundos`, p.por && `acceso de ${p.por}`, p.oculto && 'fuera del ranking'].filter(Boolean).join(' · ') }))];
       if (owner) return el('li', { className: 'admin' }, el('div', { className: 'line' }, ...head));
       const d = el('details', { open: chosen === p.id }, el('summary', { className: 'line' }, ...head), el('div', { className: 'row' }, button(admin ? 'Quitar administrador' : 'Hacer administrador', act({ admin: !admin })), button(p.oculto ? 'Volver al ranking' : 'Sacar del ranking', act({ oculto: !p.oculto })), key), say);
       d.addEventListener('toggle', () => { if (d.open) chosen = p.id; else if (chosen === p.id) chosen = null; }); return el('li', { className: admin ? 'admin' : '' }, d);
@@ -65,9 +74,19 @@
 
   // --- Ajustes del menú. El sonido y la pantalla completa son los mismos botones de la rueda de la partida.
   const mirror = (id, icon, title) => { const b = line(icon, title, ' ', () => { $(id).click(); }), show = () => { b.hidden = $(id).hidden; b.querySelector('small').textContent = $(id).textContent.split(': ')[1] === 'sí' ? 'Activado' : 'Desactivado'; }; new MutationObserver(show).observe($(id), { childList: true, attributes: true, attributeFilter: ['hidden'] }); show(); return b; };
+  // Quien es administrador crea códigos; quien no lo es puede meter uno.
+  const key2Go = button('Usar código', () => busy(key2Go, key2Say, async () => { await O.promote(key2.input.value); key2.input.value = ''; key2.box.open = false; key2Say.textContent = 'Ya eres administrador: tienes todos los mundos abiertos.'; })), key2Say = status(), key2 = adminField('key2', key2Go);
+  key2.input.addEventListener('keydown', e => { if (e.key === 'Enter') key2Go.click(); });
+  const newCode = el('p', { className: 'code' }), invSay = status(), message = () => `Te doy acceso de administrador en Ibercover Challenge.\n1. Entra en ${LINK}\n2. Elige tu nick.\n3. Abre «Código de administrador» y pega este: ${newCode.textContent}\nVale para una sola persona y caduca en 7 días.`;
+  const copy = button('Copiar código', async () => { try { await navigator.clipboard.writeText(newCode.textContent); invSay.textContent = 'Copiado.'; } catch { getSelection().selectAllChildren(newCode); invSay.textContent = 'Está seleccionado: cópialo desde ahí.'; } });
+  const share = button('Compartir', async () => { try { await navigator.share({ text: message() }); } catch { /* lo ha cerrado */ } }, 'big'), using = el('div', { className: 'row' }, share, copy); share.hidden = !navigator.share;
+  const make = button('Crear código', () => busy(make, invSay, async () => { newCode.textContent = await O.invite(); newCode.hidden = using.hidden = false; make.textContent = 'Crear otro'; make.className = ''; }), 'big');
+  const invite = dialog('invite', 'Código de administrador', el('p', { textContent: 'Quien lo use tendrá todos los mundos abiertos y podrá dar acceso a otras personas. Vale para una sola persona y caduca a los 7 días.' }), newCode, using, invSay, el('div', { className: 'row' }, make, button('Volver', () => invite.close())));
+  const give = line('i-key', 'Código de administrador', 'Da acceso a otra persona a todos los mundos.', () => { settings.close(); newCode.textContent = invSay.textContent = ''; newCode.hidden = using.hidden = true; make.textContent = 'Crear código'; make.className = 'big'; invite.showModal(); });
+  const keys = () => { give.hidden = !O.admin; key2.box.hidden = !O.ready || O.admin; }; O.onChange(keys);
   const mineLine = line('i-user', 'Tu nick', ' ', () => { settings.close(); openAccount(); });
-  const settings = dialog('settings', 'Ajustes', mirror('mute', 'i-sound', 'Sonido'), mirror('full', 'i-full', 'Pantalla completa'), mineLine, el('p', { className: 'version', textContent: `Ibercover Challenge · Versión ${G.VERSION}` }), button('Volver', () => settings.close(), 'big'));
-  const gear = el('button', { type: 'button', id: 'gear2' }, $('gear').firstElementChild.cloneNode(true)); gear.setAttribute('aria-label', 'Ajustes'); gear.onclick = () => { mineLine.querySelector('small').textContent = O.nick || 'Sin elegir'; settings.showModal(); };
+  const settings = dialog('settings', 'Ajustes', mirror('mute', 'i-sound', 'Sonido'), mirror('full', 'i-full', 'Pantalla completa'), mineLine, give, key2.box, key2Say, el('p', { className: 'version', textContent: `Ibercover Challenge · Versión ${G.VERSION}` }), button('Volver', () => settings.close(), 'big'));
+  const gear = el('button', { type: 'button', id: 'gear2' }, $('gear').firstElementChild.cloneNode(true)); gear.setAttribute('aria-label', 'Ajustes'); gear.onclick = () => { mineLine.querySelector('small').textContent = O.nick || 'Sin elegir'; key2Say.textContent = ''; keys(); settings.showModal(); };
 
   // --- Menú
   const name = el('span'), me = el('button', { type: 'button', id: 'me', onclick: openAccount }, hex('i-user'), name); $('ranks').after(install); $('menu').append(me, gear);

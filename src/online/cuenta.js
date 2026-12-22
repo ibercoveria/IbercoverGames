@@ -4,7 +4,7 @@
   const KEY = 'ibercover-cuenta', ROUTE = G.config.route, MAX_WAIT = 8;
   const TEXT = {
     red: 'Sin conexión. Tu marca se enviará sola cuando vuelva.', servidor: 'El ranking no responde ahora. Tu marca se enviará sola más tarde.', espera: 'Demasiados intentos seguidos. Prueba dentro de un rato.', sesion: 'Elige un nick en el menú para guardar tus marcas.',
-    nick: 'Usa de 3 a 16 letras, números o espacios.', 'nick-no': 'Ese nick no se puede usar. Prueba con otro.', 'nick-usado': 'Ese nick ya está cogido. Prueba con otro.', codigo: 'Ese código no vale o ha caducado.', permiso: 'No tienes permiso para hacer eso.', version: 'Hay una versión nueva del juego. Ciérralo y vuelve a abrirlo.'
+    nick: 'Usa de 3 a 16 letras, números o espacios.', 'nick-no': 'Ese nick no se puede usar. Prueba con otro.', 'nick-usado': 'Ese nick ya está cogido. Prueba con otro.', codigo: 'Ese código no vale, ya se ha usado o ha caducado.', 'ya-admin': 'Ya eres administrador. El código sigue sin usar.', permiso: 'No tienes permiso para hacer eso.', version: 'Hay una versión nueva del juego. Ciérralo y vuelve a abrirlo.'
   };
   let c = {}; try { c = JSON.parse(localStorage.getItem(KEY)) || {}; } catch { /* sin almacenamiento */ }
   c = { llave: c.llave || '', nick: c.nick || '', rol: c.rol || 'jugador', superados: Array.isArray(c.superados) ? c.superados : [], cola: Array.isArray(c.cola) ? c.cola : [] };
@@ -46,7 +46,7 @@
     // Abierto: el primero, el que sigue a uno superado, los ya superados y, para un administrador, todos.
     open(id) { const i = ROUTE.indexOf(id); return this.admin || i === 0 || i > 0 && (c.superados.includes(ROUTE[i - 1]) || c.superados.includes(id)); },
     onChange: f => listeners.push(f),
-    async register(nick) { const r = await call('alta', { nick }); c.llave = r.llave; accept(r.yo); flush(); },
+    async register(nick, codigo) { const r = await call('alta', { nick, codigo }); c.llave = r.llave; accept(r.yo); flush(); },
     async enter(codigo) { const r = await call('entrar', { codigo }); c.llave = r.llave; c.cola = []; accept(r.yo); },
     async submit(partida) {
       const id = `${Date.now()}-${Math.random()}`; c.cola.push({ id, reglas: G.RULES, partida }); while (c.cola.length > MAX_WAIT) c.cola.shift();
@@ -57,6 +57,8 @@
     },
     async sync() { if (!c.llave) return; try { accept((await call('yo')).yo); await flush(); } catch (e) { if (e.code === 'sesion') forget(); } },
     async code(para) { return (await call('codigo', { para })).codigo; },
+    async invite() { return (await call('invitar')).codigo; }, // código de administrador para otra persona
+    async promote(codigo) { accept((await call('admin', { codigo })).yo); },
     async remove() { await call('borrar'); c = { llave: '', nick: '', rol: 'jugador', superados: [], cola: [] }; changed(); },
     players: busca => call('jugadores', { busca }), change: (jugador, what) => call('cambiar', { jugador, ...what })
   };
