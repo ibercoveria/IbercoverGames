@@ -5,7 +5,7 @@
 <title>Ibercover Challenge</title>
 <meta name="claude:search" content="Prototipo jugable de un videojuego de plataformas 2D de desplazamiento lateral, en español. Se anda, corre y salta con teclado, mando o pantalla táctil; al golpear un bloque con la cabeza sale un símbolo que, al recogerlo, abre una pregunta; si se acierta, el personaje crece. Al final hay puntuación y ranking por mundo. Lleva la marca de Ibercover Studio, con dibujo de colores vivos y formas suaves.">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<meta name="theme-color" content="#0f0f0f">
+<meta name="theme-color" content="#0b0a1c">
 <link rel="icon" href="assets/icono/favicon.png" type="image/png">
 <link rel="apple-touch-icon" href="assets/icono/icono-ios.png">
 <link rel="manifest" href="manifest.json">
@@ -26,6 +26,18 @@
 </header>
 <button id="gear" type="button" aria-label="Ajustes" aria-expanded="false" aria-controls="panel"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9.4" stroke-width="3.2" stroke-dasharray="3.69 3.69"/><circle cx="12" cy="12" r="5.9" stroke-width="4.4"/></svg></button>
 
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <symbol id="i-play" viewBox="0 0 24 24"><path fill-rule="evenodd" d="M7.5 6h9c3.3 0 5.5 3.6 5.5 8.4 0 2.7-1 4.1-2.6 4.1-1.8 0-2.6-1.9-4.2-3.5H8.800c-1.6 1.6-2.4 3.5-4.2 3.500C3 18.5 2 17.1 2 14.4 2 9.6 4.2 6 7.5 6zM7 8.300v1.900H5.100v1.900H7V14h1.900v-1.900h1.900v-1.900H8.900V8.300zm8.9.1a1.3 1.3 0 1 0 0 2.6 1.3 1.3 0 0 0 0-2.600zm2.3 2.700a1.3 1.3 0 1 0 0 2.6 1.3 1.3 0 0 0 0-2.600z"/></symbol>
+  <symbol id="i-star" viewBox="0 0 24 24"><path d="m12 2.5 2.9 6.3 6.9.8-5.1 4.7 1.4 6.800L12 17.700l-6.1 3.4 1.4-6.800L2.2 9.600l6.9-.8z"/></symbol>
+  <symbol id="i-podium" viewBox="0 0 24 24"><path d="M8.7 5h6.600v16H8.700zM1.5 11h6v10h-6zM16.5 14h6v7h-6z"/></symbol>
+  <symbol id="i-down" viewBox="0 0 24 24"><path d="M10 3h4v7.500h4.300L12 17.2 5.7 10.500H10zM4 18.500h16V21H4z"/></symbol>
+  <symbol id="i-user" viewBox="0 0 24 24"><path d="M12 3a4.7 4.7 0 1 1 0 9.400A4.7 4.7 0 0 1 12 3zM3.5 21c0-4.6 3.7-7 8.5-7s8.5 2.4 8.5 7z"/></symbol>
+  <symbol id="i-people" viewBox="0 0 24 24"><path d="M8.5 5a3.7 3.7 0 1 1 0 7.4 3.7 3.7 0 0 1 0-7.400zM1.5 20c0-3.9 3-6 7-6s7 2.1 7 6zM16.5 6.500a3 3 0 1 1-.6 5.9 5.6 5.6 0 0 0 .5-5.900zM17.3 20c0-2.6-.8-4.7-2.3-6 4-.7 7.5 1.5 7.5 6z"/></symbol>
+  <symbol id="i-phone" viewBox="0 0 24 24"><path fill-rule="evenodd" d="M8 2h8a2 2 0 0 1 2 2v16a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2zm.2 3v11.500h7.600V5zM12 17.800a1.2 1.2 0 1 0 0 2.4 1.2 1.2 0 0 0 0-2.400z"/></symbol>
+  <symbol id="i-sound" viewBox="0 0 24 24"><path d="M3 9h4l5.5-4.500v15L7 15H3zM15 8.200c2.6 1.6 2.6 6 0 7.600zM17 4.700c6 2.7 6 11.9 0 14.6 3.6-4 3.6-10.6 0-14.600z"/></symbol>
+  <symbol id="i-full" viewBox="0 0 24 24"><path d="M3 3h7L7.4 5.600l3 3-1.8 1.8-3-3L3 10zM21 3v7l-2.6-2.6-3 3-1.8-1.8 3-3L14 3zM3 21v-7l2.6 2.6 3-3 1.8 1.8-3 3L10 21zM21 21h-7l2.6-2.6-3-3 1.8-1.8 3 3L21 14z"/></symbol>
+  <symbol id="i-bin" viewBox="0 0 24 24"><path d="M9 2.500h6l1 2h5V7H3V4.500h5zM4.8 8.500h14.400L18 21.500H6z"/></symbol>
+</svg>
 <canvas id="brand" aria-hidden="true"></canvas>
 <main id="menu">
   <img class="logo" src="assets/ibercover-studio-oscuro.png" alt="Ibercover Studio" width="900" height="601">
@@ -33,7 +45,7 @@
   <div id="worlds"></div>
   <p id="intro" aria-live="polite"></p>
   <button id="play" type="button" aria-label="Jugar" title="Jugar"><svg viewBox="2 2 64 56" aria-hidden="true"><g stroke-width="3.4" stroke-linejoin="round"><polygon class="back" points="64,33 51.5,54.6 26.5,54.6 14,33 26.5,11.4 51.5,11.4"/><polygon class="front" points="56,27 43.5,48.6 18.5,48.6 6,27 18.5,5.4 43.5,5.4"/><path class="icon" d="M25 17.5v19L42 27z"/></g></svg></button>
-  <div class="row"><button id="how" type="button">Cómo se juega</button><button id="worth" type="button">Puntos</button><button id="ranks" type="button">Ranking</button></div>
+  <div class="tiles"><button id="how" type="button"><svg class="hex" viewBox="2 2 64 56" aria-hidden="true"><polygon class="back" points="64,33 51.5,54.6 26.5,54.6 14,33 26.5,11.4 51.5,11.4"/><polygon class="front" points="56,27 43.5,48.6 18.5,48.6 6,27 18.5,5.4 43.5,5.4"/><use href="#i-play" x="18" y="14" width="26" height="26"/></svg><span>Cómo se juega</span></button><button id="worth" type="button"><svg class="hex" viewBox="2 2 64 56" aria-hidden="true"><polygon class="back" points="64,33 51.5,54.6 26.5,54.6 14,33 26.5,11.4 51.5,11.4"/><polygon class="front" points="56,27 43.5,48.6 18.5,48.6 6,27 18.5,5.4 43.5,5.4"/><use href="#i-star" x="18" y="14" width="26" height="26"/></svg><span>Puntos</span></button><button id="ranks" type="button"><svg class="hex" viewBox="2 2 64 56" aria-hidden="true"><polygon class="back" points="64,33 51.5,54.6 26.5,54.6 14,33 26.5,11.4 51.5,11.4"/><polygon class="front" points="56,27 43.5,48.6 18.5,48.6 6,27 18.5,5.4 43.5,5.4"/><use href="#i-podium" x="18" y="14" width="26" height="26"/></svg><span>Ranking</span></button></div>
 </main>
 
 <section id="help" class="card">

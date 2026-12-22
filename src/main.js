@@ -18,7 +18,7 @@
   function load(id) {
     world = G.worlds[id]; cfg.world = id; level = G.buildLevel(G.levels[world.levelId]); state = G.createState(level);
     const box = world.sandbox; if (!box) { look = { theme: null, skin: null }; $('boxes').setAttribute('aria-pressed', false); } // solo el mundo de prueba deja elegir
-    $('lab').hidden = !lab(); $('play').disabled = !open(id); $('quiz').dataset.look = $('points').dataset.look = world.quizLook || 'simbolo';
+    $('lab').hidden = !lab(); $('play').disabled = !open(id); $('quiz').dataset.look = world.quizLook || 'simbolo';
     view = G.createRenderer($('game'), level, { themeId: world.themeId, skinId: look.skin || world.skinId, force: look.theme }); view.debug = $('boxes').getAttribute('aria-pressed') === 'true';
     $('intro').textContent = open(id) ? world.intro || '' : `Supera «${G.worlds[G.online.before(id)].name}» para abrir este mundo.`; G.menu.select(id); pressed('theme', look.theme); pressed('skin', look.skin || world.skinId); gemIcon(); $('gems').setAttribute('aria-label', world.gems || 'Gemas'); save();
   }
@@ -139,7 +139,8 @@
   // Ventana de puntos: sale al empezar desde el menú hasta que se marca la casilla, y se puede consultar desde el menú y la rueda. El reloj no corre.
   let from = 'menu', opened = 0;
   const points = where => {
-    from = document.body.dataset.from = where; const P = view.theme.palette, box = $('points'); box.style.setProperty('--cap', P.cap); box.style.setProperty('--cap2', P.capShade); G.showPoints($('values'), world, level, look.skin || world.skinId); $('go').textContent = where === 'start' ? 'Empezar' : where === 'pause' ? 'Seguir jugando' : 'Entendido';
+    from = document.body.dataset.from = where; const P = view.theme.palette, box = $('points'); box.dataset.look = where === 'menu' || !world.quizLook ? 'marca' : world.quizLook; // en el menú, la estética de la marca; dentro de un mundo, la suya
+    box.style.setProperty('--cap', P.cap); box.style.setProperty('--cap2', P.capShade); G.showPoints($('values'), world, level, look.skin || world.skinId); $('go').textContent = where === 'start' ? 'Empezar' : where === 'pause' ? 'Seguir jugando' : 'Entendido';
     $('known').checked = cfg.points; opened = performance.now(); setMode('points'); box.firstElementChild.scrollTop = 0; $('go').focus({ preventScroll: true });
   };
   const leave = () => {

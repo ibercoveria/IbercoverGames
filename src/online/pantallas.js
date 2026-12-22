@@ -7,6 +7,10 @@
     const d = el('dialog', { id, className: 'card' }, el('h2', { textContent: title }), ...kids); d.setAttribute('aria-label', title);
     d.addEventListener('keydown', e => e.stopPropagation()); d.addEventListener('click', e => { if (e.target === d && d.dataset.stay === undefined) d.close(); }); document.body.append(d); return d;
   }
+  // Hexágono del símbolo con un icono (los de index.html) o una letra dentro.
+  const hex = (icon, letter = '') => { const t = document.createElement('template'); t.innerHTML = `<svg class="hex" viewBox="2 2 64 56" aria-hidden="true"><polygon class="back" points="64,33 51.5,54.6 26.5,54.6 14,33 26.5,11.4 51.5,11.4"/><polygon class="front" points="56,27 43.5,48.6 18.5,48.6 6,27 18.5,5.4 43.5,5.4"/>${icon ? `<use href="#${icon}" x="18" y="14" width="26" height="26"/>` : '<text x="31" y="35.5" text-anchor="middle"></text>'}</svg>`; if (!icon) t.content.querySelector('text').textContent = letter; return t.content.firstChild; };
+  // Fila de opción: hexágono, título y explicación, como en «Cómo se juega».
+  const line = (icon, title, text, onclick) => { const b = el('button', { type: 'button', className: 'line', onclick }, hex(icon), el('span', {}, el('b', { textContent: title }), text ? el('small', { textContent: text }) : null)); return b; };
   const busy = async (b, say, job) => { b.disabled = true; say.textContent = ''; try { return await job(); } catch (e) { say.textContent = e.text || 'No se ha podido. Inténtalo de nuevo.'; } finally { b.disabled = false; } };
   const status = () => { const p = el('p', { className: 'say' }); p.setAttribute('role', 'status'); return p; };
 
@@ -23,43 +27,51 @@
   form1.onsubmit = enter(nickGo, nickSay, () => O.register(nick.value)); form2.onsubmit = enter(codeGo, codeSay, () => O.enter(code.value));
   const ask = () => { if (O.ready || skipped || welcome.open || document.body.classList.contains('starting') || document.body.dataset.mode !== 'menu') return; nick.value ||= O.nick; welcome.showModal(); swap(false); };
 
-  // --- Tu cuenta
-  const who = el('p', { className: 'who' }), accSay = status(), shown = el('p', { className: 'code', hidden: true }), sure = el('div', { className: 'row', hidden: true });
-  const getCode = button('Usar mi nick en otro dispositivo', () => busy(getCode, accSay, async () => { shown.textContent = await O.code(); shown.hidden = false; accSay.textContent = 'En el otro dispositivo, toca «Ya tengo nick» y escribe este código. Vale una vez, durante un día.'; }));
-  const wipe = button('Borrar mi nick y mis marcas', () => { sure.hidden = false; sure.firstChild.focus(); }, 'quiet'), yes = button('Sí, borrar todo', () => busy(yes, accSay, async () => { await O.remove(); account.close(); ask(); })); sure.append(yes, button('No', () => { sure.hidden = true; }));
-  const people = button('Jugadores y administradores', () => { account.close(); team.showModal(); list(); });
-  const account = dialog('account', 'Tu nick', who, people, getCode, shown, accSay, wipe, sure, button('Cerrar', () => account.close(), 'big'));
+  // --- Tu nick
+  const who = el('b'), role = el('small'), accSay = status(), shown = el('p', { className: 'code', hidden: true }), sure = el('div', { className: 'row', hidden: true });
+  const getCode = line('i-phone', 'Usarlo en otro dispositivo', 'Te da un código para entrar con tu nick desde otro móvil u ordenador.', () => busy(getCode, accSay, async () => { shown.textContent = await O.code(); shown.hidden = false; accSay.textContent = 'En el otro dispositivo, toca «Ya tengo nick» y escribe este código. Vale una vez, durante un día.'; }));
+  const wipe = line('i-bin', 'Borrar mi nick', 'Se borran también todas tus marcas.', () => { sure.hidden = false; sure.firstChild.focus(); }), yes = button('Sí, borrar todo', () => busy(yes, accSay, async () => { await O.remove(); account.close(); ask(); })); sure.append(yes, button('No', () => { sure.hidden = true; }));
+  const people = line('i-people', 'Jugadores y administradores', 'Mira quién juega y abre todos los mundos a quien quieras.', () => { account.close(); team.showModal(); list(); });
+  const account = dialog('account', 'Tu nick', el('div', { className: 'who' }, hex('i-user'), el('span', {}, who, role)), people, getCode, shown, accSay, wipe, sure, button('Volver', () => account.close(), 'big'));
+  const openAccount = () => { if (!O.ready) { skipped = false; return ask(); } who.textContent = O.nick; role.textContent = O.owner ? 'Dueño' : O.admin ? 'Administrador' : 'Jugador'; people.hidden = !O.owner; wipe.hidden = O.owner; shown.hidden = sure.hidden = true; accSay.textContent = ''; account.showModal(); };
 
   // --- Jugadores (solo el dueño; el servidor lo comprueba en cada acción)
-  const find = el('input', { id: 'find', type: 'search', maxLength: 16, autocomplete: 'off', spellcheck: false }), rows = el('ul', { className: 'people' }), teamSay = status();
-  const team = dialog('team', 'Jugadores', el('p', { textContent: 'Un administrador tiene todos los mundos abiertos.' }), el('label', { htmlFor: 'find', textContent: 'Buscar por nick' }), find, teamSay, rows, button('Cerrar', () => team.close(), 'big'));
-  let turn = 0, wait = 0; find.oninput = () => { clearTimeout(wait); wait = setTimeout(() => list(), 300); };
+  const find = el('input', { id: 'find', type: 'search', maxLength: 16, autocomplete: 'off', spellcheck: false, placeholder: 'Buscar por nick' }), rows = el('ul', { className: 'people' }), teamSay = status(); find.setAttribute('aria-label', 'Buscar por nick');
+  const team = dialog('team', 'Jugadores', el('p', { textContent: 'Toca a alguien para cambiar su acceso. Un administrador tiene todos los mundos abiertos.' }), find, teamSay, rows, button('Volver', () => team.close(), 'big'));
+  let turn = 0, wait = 0, chosen = null; find.oninput = () => { clearTimeout(wait); wait = setTimeout(() => list(), 300); };
   async function list() {
     const mine = ++turn; let r; try { r = await O.players(find.value); } catch (e) { if (mine === turn) { rows.replaceChildren(); teamSay.textContent = e.text; } return; } if (mine !== turn) return;
-    teamSay.textContent = r.filas.length ? `${r.total} ${r.total === 1 ? 'jugador' : 'jugadores'} en total.` : 'No hay nadie con ese nick.';
+    teamSay.textContent = r.filas.length ? `${r.total} ${r.total === 1 ? 'jugador' : 'jugadores'} en total` : 'No hay nadie con ese nick.';
     rows.replaceChildren(...r.filas.map(p => {
-      const act = what => e => busy(e.target, teamSay, async () => { await O.change(p.id, what); await list(); }), admin = p.rol === 'admin';
-      const key = button('Darle un código', e => busy(e.target, teamSay, async () => { teamSay.textContent = `Código para ${p.nick}: ${await O.code(p.id)}. Vale una vez, durante un día.`; }));
-      return el('li', {}, el('div', {}, el('b', { textContent: p.nick }), el('small', { textContent: [p.rol === 'dueno' ? 'Dueño' : admin ? 'Administrador' : 'Jugador', `${p.superados} de ${G.config.route.length} mundos`, p.oculto && 'Fuera del ranking'].filter(Boolean).join(' · ') })),
-        p.rol === 'dueno' ? null : el('div', { className: 'row' }, button(admin ? 'Quitar administrador' : 'Hacer administrador', act({ admin: !admin })), button(p.oculto ? 'Volver al ranking' : 'Sacar del ranking', act({ oculto: !p.oculto })), key));
+      const act = what => e => busy(e.target, teamSay, async () => { await O.change(p.id, what); await list(); }), admin = p.rol === 'admin', owner = p.rol === 'dueno';
+      const key = button('Darle un código', e => busy(e.target, teamSay, async () => { say.textContent = `Código para ${p.nick}: ${await O.code(p.id)}. Vale una vez, durante un día.`; })), say = status();
+      const head = [hex('', [...p.nick][0].toUpperCase()), el('span', {}, el('b', { textContent: p.nick }), el('small', { textContent: [owner ? 'Dueño' : admin ? 'Administrador' : 'Jugador', `${p.superados} de ${G.config.route.length} mundos`, p.oculto && 'fuera del ranking'].filter(Boolean).join(' · ') }))];
+      if (owner) return el('li', { className: 'admin' }, el('div', { className: 'line' }, ...head));
+      const d = el('details', { open: chosen === p.id }, el('summary', { className: 'line' }, ...head), el('div', { className: 'row' }, button(admin ? 'Quitar administrador' : 'Hacer administrador', act({ admin: !admin })), button(p.oculto ? 'Volver al ranking' : 'Sacar del ranking', act({ oculto: !p.oculto })), key), say);
+      d.addEventListener('toggle', () => { if (d.open) chosen = p.id; else if (chosen === p.id) chosen = null; }); return el('li', { className: admin ? 'admin' : '' }, d);
     }));
   }
 
   // --- Instalar. Android y ordenador lo ofrecen con un botón; en iPhone se hace desde el menú Compartir.
   const installed = matchMedia('(display-mode: fullscreen), (display-mode: standalone)').matches || navigator.standalone === true, apple = /iPhone|iPad|iPod/.test(navigator.userAgent) || navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1;
-  let offer = null; const install = button('Instalar', async () => {
+  let offer = null; const install = el('button', { type: 'button', id: 'install' }, hex('i-down'), el('span', { textContent: 'Instalar' })); install.onclick = async () => {
     if (offer) { const o = offer; offer = null; install.hidden = true; return o.prompt(); }
     iphone.showModal(); if (O.ready) try { iosCode.textContent = await O.code(); iosHelp.hidden = iosCode.hidden = false; } catch { /* sin conexión: se puede pedir después */ }
-  });
+  };
   // En el iPhone, la aplicación instalada no comparte datos con Safari: el código lleva el nick de un sitio a otro.
   const iosCode = el('p', { className: 'code', hidden: true }), iosHelp = el('p', { hidden: true, textContent: 'La primera vez que la abras, toca «Ya tengo nick» y escribe este código:' });
   const iphone = dialog('iphone', 'Instalar en el iPhone', el('ol', {}, el('li', { textContent: 'Abre esta página en Safari.' }), el('li', { textContent: 'Toca el botón Compartir.' }), el('li', { textContent: 'Elige «Añadir a pantalla de inicio».' })), iosHelp, iosCode, button('Entendido', () => iphone.close(), 'big'));
   install.hidden = installed || !apple; addEventListener('beforeinstallprompt', e => { e.preventDefault(); offer = e; install.hidden = installed; }); addEventListener('appinstalled', () => { install.hidden = true; });
 
+  // --- Ajustes del menú. El sonido y la pantalla completa son los mismos botones de la rueda de la partida.
+  const mirror = (id, icon, title) => { const b = line(icon, title, ' ', () => { $(id).click(); }), show = () => { b.hidden = $(id).hidden; b.querySelector('small').textContent = $(id).textContent.split(': ')[1] === 'sí' ? 'Activado' : 'Desactivado'; }; new MutationObserver(show).observe($(id), { childList: true, attributes: true, attributeFilter: ['hidden'] }); show(); return b; };
+  const mineLine = line('i-user', 'Tu nick', ' ', () => { settings.close(); openAccount(); });
+  const settings = dialog('settings', 'Ajustes', mirror('mute', 'i-sound', 'Sonido'), mirror('full', 'i-full', 'Pantalla completa'), mineLine, el('p', { className: 'version', textContent: `Ibercover Challenge · Versión ${G.VERSION}` }), button('Volver', () => settings.close(), 'big'));
+  const gear = el('button', { type: 'button', id: 'gear2' }, $('gear').firstElementChild.cloneNode(true)); gear.setAttribute('aria-label', 'Ajustes'); gear.onclick = () => { mineLine.querySelector('small').textContent = O.nick || 'Sin elegir'; settings.showModal(); };
+
   // --- Menú
-  const me = button('', () => { if (!O.ready) { skipped = false; return ask(); } who.textContent = `${O.nick}${O.owner ? ' · Dueño' : O.admin ? ' · Administrador' : ''}`; people.hidden = !O.owner; wipe.hidden = O.owner; shown.hidden = sure.hidden = true; accSay.textContent = ''; account.showModal(); });
-  me.id = 'me'; install.id = 'install'; $('menu').append(me, install);
-  const paint = () => { me.textContent = O.ready ? O.nick : 'Elegir nick'; G.refresh(); }; O.onChange(paint); paint();
+  const name = el('span'), me = el('button', { type: 'button', id: 'me', onclick: openAccount }, hex('i-user'), name); $('ranks').after(install); $('menu').append(me, gear);
+  const paint = () => { name.textContent = O.ready ? O.nick : 'Elegir nick'; G.refresh(); }; O.onChange(paint); paint();
   new MutationObserver(ask).observe(document.body, { attributes: true, attributeFilter: ['class', 'data-mode'] }); O.sync().then(ask); ask();
 
   // --- Sin conexión y versiones nuevas: se cargan solas, pero nunca en mitad de una partida.

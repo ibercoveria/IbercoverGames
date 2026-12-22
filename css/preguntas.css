@@ -71,10 +71,13 @@ kbd{font:800 15px "Open Sauce One",sans-serif;flex:none;width:34px;height:30px;d
 #values span{display:block;font-size:16px;line-height:1.2}#values b{font-family:Archivo,"Arial Black",system-ui,sans-serif;font-stretch:125%;font-weight:850;font-size:21px;line-height:1.2;color:var(--mas)}#values .less b{color:var(--menos)}
 #values .time{grid-column:1/-1}#values small{display:block;font-size:14px;line-height:1.35}
 #points .row{justify-content:center;gap:10px 22px}#points label{display:flex;align-items:center;gap:10px;min-height:44px;cursor:pointer}#known{width:22px;height:22px;margin:0;accent-color:var(--mas)}#points :focus-visible{outline-color:var(--noche)}
-#points[data-look=simbolo] .end{display:none}
+/* Marca: igual que «Cómo se juega» y el ranking */
+#points[data-look=marca]{color-scheme:dark;--texto:#fff;--mas:#3fe0e0;--menos:#ff8f86;width:min(600px,calc(100% - 24px))}#points[data-look=marca] .end{display:none}
+#points[data-look=marca] .sheet{background:url(../assets/textura.svg) -40px -30px,var(--fondo);border:1px solid #ffffff2e;border-radius:8px;box-shadow:0 18px 60px #0d0b1e80;padding-inline:26px}#points[data-look=marca] h2{text-align:start;text-transform:uppercase;font-size:clamp(22px,5vw,27px)}
+#points[data-look=marca] li{background:#0d0b1e66;border-radius:6px;padding:8px 10px}#points[data-look=marca] :focus-visible{outline-color:#fff}#points[data-look=marca] .row{justify-content:start}
 #points[data-look=papiro]{--texto:#3b2415;--mas:#2f6b3e;--menos:#a32020}#points[data-look=papiro] .end{top:-12px;bottom:-12px}#points[data-look=papiro] .big{background:#b3202f;color:#fff3dc}#points[data-look=papiro] .big:hover{background:#d63244!important}#points[data-look=papiro] :is(#values :is(span,small),label){font-family:Georgia,"Times New Roman",serif}
 @keyframes abre{from{clip-path:inset(0 50%)}to{clip-path:inset(0)}}@keyframes izquierda{from{left:calc(50% - var(--end)*.5)}}@keyframes derecha{from{right:calc(50% - var(--end)*.5)}}@keyframes brota{from{scale:.5;opacity:0}}
-@media(max-width:520px){#points .sheet{padding:22px 24px 16px;gap:10px}#values{gap:9px 8px}#values li{gap:7px}#values canvas{width:42px;height:42px}#values span{font-size:14px}#values b{font-size:16px}#values small{font-size:13px}#points .row{gap:4px 16px}#points .big{font-size:16px;padding:8px 18px}}
+@media(max-width:520px){#points[data-look=marca] .sheet{padding-inline:14px}#points[data-look=marca] li{padding:7px 6px}#points .sheet{padding:22px 24px 16px;gap:10px}#values{gap:9px 8px}#values li{gap:7px}#values canvas{width:42px;height:42px}#values span{font-size:14px}#values b{font-size:16px}#values small{font-size:13px}#points .row{gap:4px 16px}#points .big{font-size:16px;padding:8px 18px}}
 @media(max-height:560px){#points{width:min(790px,calc(100% - 56px))}#points .sheet{gap:9px;padding:16px 34px 12px}#values{grid-template-columns:repeat(4,1fr);gap:8px 10px}#values li{gap:8px}#values canvas{width:42px;height:42px}#values span{font-size:13px}#values b{font-size:16px}#values small{font-size:13px}}
 
 /* Lienzo: un cuadro con marco de oro; el telón se abre del centro a los lados y se queda recogido. */
@@ -105,3 +108,4 @@ kbd{font:800 15px "Open Sauce One",sans-serif;flex:none;width:34px;height:30px;d
 #points[data-look=lienzo]{--mas:#1f6b45;--menos:#b3202f}#points[data-look=lienzo] .end{display:none}#points[data-look=lienzo] .big{background:#b3202f;color:#fff3dc}#points[data-look=lienzo] .big:hover{background:#d63244!important}
 @media(max-width:520px){:is(#quiz,#points)[data-look=lienzo]{--end:30px;--marco:13px}#quiz[data-look=lienzo] .sheet{padding:24px 40px 22px}#quiz[data-look=lienzo]{width:calc(100% - 40px)}}
 @media(max-height:560px){#quiz[data-look=lienzo] .sheet{padding-block:14px}}
+@media(max-height:560px){#points[data-look=marca]{width:min(720px,calc(100% - 24px))}#points[data-look=marca] .sheet{padding:10px 16px 8px;gap:6px;max-height:calc(100vh - 12px)}#points[data-look=marca] h2{font-size:18px}#points[data-look=marca] #values{gap:6px}#points[data-look=marca] li{padding:3px 8px}#points[data-look=marca] .big{min-height:44px}}
