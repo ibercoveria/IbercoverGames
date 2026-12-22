@@ -34,6 +34,15 @@ test('la plataforma colgada se balancea en arco y lleva al jugador', () => {
   run(L, s, 8, () => { assert.equal(p.ride, 0); lo = Math.min(lo, m.x); hi = Math.max(hi, m.x); top = Math.min(top, m.y); return idle; });
   assert.ok(Math.abs(p.x - m.x - rel) < .5); assert.ok(Math.abs((hi - lo) / T - 5) < .05); assert.ok(6 * T - top > .6 * T); assert.equal(L.pits.length, 0);
 });
+test('sobre una plataforma colgada se abre la pregunta y no se cae mientras tanto, ni con inercia en el borde', () => {
+  for (const clock of [0, 1, 2, 3]) for (const side of [0, 1]) {
+    const L = mk([...Array(7).fill('.'.repeat(20)), 'P..?' + '.'.repeat(15) + 'G', '#..................#'], { movers: [{ x: 8, y: 6, w: 3, period: 4, swing: { len: 5, deg: 30 } }] }), s = G.createState(L), p = s.player, m = s.movers[0];
+    s.clock = clock; G.step(L, s, idle, DT, tune); p.x = m.x + (side ? L.movers[0].w - p.w : 0); p.y = m.y - p.h - 2; p.vy = 0; p.grounded = false; run(L, s, .1, idle); assert.equal(p.ride, 0);
+    s.carry.push({ block: 0, x: 0, y: 0 }); p.vx = (side ? 1 : -1) * tune.runSpeed * T; G.step(L, s, idle, DT, tune); assert.deepEqual([s.asking, s.carry.length], [0, 0]);
+    run(L, s, .5, { ...idle, drift: true }); assert.deepEqual([p.grounded, p.ride, s.deaths], [true, 0, 0]);
+    G.answer(L, s, true); run(L, s, 1, idle); assert.deepEqual([p.grounded, p.ride, s.deaths], [true, 0, 0]);
+  }
+});
 test('la bala avisa, daña de lado, se tumba al pisarla y no atraviesa paredes', () => {
   const L = mk(['....................', '....................', '....................', 'P..................G', '####################'], { cannons: [{ x: 14, period: 4 }] }), d = L.cannons[0];
   assert.deepEqual([.3, 1.2, 3.6].map(c => G.ballAt(d, c)?.phase), ['warn', 'fly', undefined]); assert.equal(d.y, 4 * T);

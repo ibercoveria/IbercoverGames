@@ -80,32 +80,31 @@ kbd{font:800 15px "Open Sauce One",sans-serif;flex:none;width:34px;height:30px;d
 @media(max-width:520px){#points[data-look=marca] .sheet{padding-inline:14px}#points[data-look=marca] li{padding:7px 6px}#points .sheet{padding:22px 24px 16px;gap:10px}#values{gap:9px 8px}#values li{gap:7px}#values canvas{width:42px;height:42px}#values span{font-size:14px}#values b{font-size:16px}#values small{font-size:13px}#points .row{gap:4px 16px}#points .big{font-size:16px;padding:8px 18px}}
 @media(max-height:560px){#points{width:min(790px,calc(100% - 56px))}#points .sheet{gap:9px;padding:16px 34px 12px}#values{grid-template-columns:repeat(4,1fr);gap:8px 10px}#values li{gap:8px}#values canvas{width:42px;height:42px}#values span{font-size:13px}#values b{font-size:16px}#values small{font-size:13px}}
 
-/* Lienzo: un cuadro con marco de oro; el telón se abre del centro a los lados y se queda recogido. */
-:is(#quiz,#points)[data-look=lienzo]{--texto:#2b1a10;--end:64px;--reloj:#b3202f;--marco:20px}
+/* Lienzo: un cuadro con marco sencillo de madera; el telón se abre del centro a los lados hasta desaparecer y se cierra al acabar. */
+:is(#quiz,#points)[data-look=lienzo]{--texto:#2b1a10;--end:0px;--reloj:#b3202f;--marco:20px}
 #quiz[data-look=lienzo]{width:min(720px,calc(100% - 72px))}
-[data-look=lienzo] .sheet{background:radial-gradient(70% 60% at 50% 40%,#ffe9b4,#fff3d6)}
-#quiz[data-look=lienzo] .sheet{padding:34px 84px 30px;clip-path:none;visibility:hidden}
+[data-look=lienzo] .sheet{background:#f8f1e2}
+#quiz[data-look=lienzo] .sheet{padding:34px 44px 30px;clip-path:none;visibility:hidden}
 #quiz[data-look=lienzo]:is([data-step=open],[data-step=answer],[data-step=close]) .sheet{visibility:visible}
-/* Marco: molduras de oro y perlas, por delante de la tela. */
-:is(#quiz,#points)[data-look=lienzo]::after{content:"";position:absolute;inset:calc(var(--marco)*-1);pointer-events:none;border-radius:8px;z-index:2;
-  border:var(--marco) solid;border-image:linear-gradient(160deg,#ffe79a,#d99a2b 22%,#8a5a14 48%,#e0a93b 70%,#ffe79a) 1;
-  box-shadow:0 0 0 3px #6b430e,0 14px 40px #0008,inset 0 0 0 4px #6b430e,inset 0 0 22px #6b430e66}
+/* Marco: cuatro listones de nogal a inglete y un filo claro, por delante de la tela. */
+:is(#quiz,#points)[data-look=lienzo]::after{content:"";position:absolute;inset:calc(var(--marco)*-1);pointer-events:none;border-radius:2px;z-index:2;
+  border:var(--marco) solid;border-color:#6a4630 #4a2f20 #3b2418 #573827;
+  box-shadow:0 14px 34px #0007,inset 0 0 0 3px #e9dcc3,inset 0 5px 12px 2px #2b1a1040}
 #quiz[data-look=lienzo][data-step=fly]::after{opacity:0}#quiz[data-look=lienzo]::after{transition:opacity .16s}
 /* Telón: dos paños que nacen juntos en el centro. */
 [data-look=lienzo] .end{z-index:1;background:repeating-linear-gradient(90deg,#7d0f22 0 7px,#c01f38 11px 20px,#e8455a 23px 25px,#c01f38 28px 33px,#7d0f22 40px);box-shadow:0 0 14px #3a0610a0}
 #quiz[data-look=lienzo] .end{top:0;bottom:0;width:50%;transition:none}
 #quiz[data-look=lienzo] .left{left:0;border-radius:0 0 60% 0/0 0 12% 0}#quiz[data-look=lienzo] .right{right:0;border-radius:0 0 0 60%/0 0 0 12%}
-#quiz[data-look=lienzo]:is([data-step=open],[data-step=answer]) .end{width:var(--end);transition:width var(--open) cubic-bezier(.3,.7,.3,1);clip-path:polygon(0 0,100% 0,92% 34%,58% 100%,0 100%)}
-#quiz[data-look=lienzo]:is([data-step=open],[data-step=answer]) .right{clip-path:polygon(0 0,100% 0,100% 100%,42% 100%,8% 34%)}
+#quiz[data-look=lienzo]:is([data-step=open],[data-step=answer]) .end{width:0;box-shadow:none;transition:width var(--open) cubic-bezier(.3,.7,.3,1),box-shadow var(--open)}
 #quiz[data-look=lienzo]:is([data-step=open],[data-step=answer]) .left{left:0}#quiz[data-look=lienzo]:is([data-step=open],[data-step=answer]) .right{right:0}
 #quiz[data-look=lienzo][data-step=close] .end{width:50.5%;transition:width var(--close) ease-in}
 [data-look=lienzo] h2{font-family:"Open Sauce One",system-ui,sans-serif;font-stretch:normal;font-weight:800;text-transform:none;text-align:center}
-[data-look=lienzo] #options button{background:#ffffffd9;border:0;border-bottom:4px solid #c98a22;border-radius:5px}
+[data-look=lienzo] #options button{background:#ffffffd9;border:0;border-bottom:4px solid #6a4630;border-radius:5px}
 [data-look=lienzo] #options button:hover:enabled{background:#fff}
 [data-look=lienzo] kbd{color:#fff3dc;background:#b3202f;border-radius:50%;width:32px;height:32px}
 [data-look=lienzo] #options [data-mark=ok]{background:#35c26a;border-color:#1f9a4d}[data-look=lienzo] [data-mark=ok] kbd{background:#fff;color:#1a1230}
 [data-look=lienzo] #options [data-mark=no]{background:#c8302a;color:#fff;border-color:#7a1d14}[data-look=lienzo] [data-mark=no] kbd{background:#fff;color:#c8302a}
 #points[data-look=lienzo]{--mas:#1f6b45;--menos:#b3202f}#points[data-look=lienzo] .end{display:none}#points[data-look=lienzo] .big{background:#b3202f;color:#fff3dc}#points[data-look=lienzo] .big:hover{background:#d63244!important}
-@media(max-width:520px){:is(#quiz,#points)[data-look=lienzo]{--end:30px;--marco:13px}#quiz[data-look=lienzo] .sheet{padding:24px 40px 22px}#quiz[data-look=lienzo]{width:calc(100% - 40px)}}
+@media(max-width:520px){:is(#quiz,#points)[data-look=lienzo]{--marco:13px}#quiz[data-look=lienzo] .sheet{padding:24px 22px 22px}#quiz[data-look=lienzo]{width:calc(100% - 40px)}}
 @media(max-height:560px){#quiz[data-look=lienzo] .sheet{padding-block:14px}}
 @media(max-height:560px){#points[data-look=marca]{width:min(720px,calc(100% - 24px))}#points[data-look=marca] .sheet{padding:10px 16px 8px;gap:6px;max-height:calc(100vh - 12px)}#points[data-look=marca] h2{font-size:18px}#points[data-look=marca] #values{gap:6px}#points[data-look=marca] li{padding:3px 8px}#points[data-look=marca] .big{min-height:44px}}

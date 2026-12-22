@@ -288,11 +288,11 @@
       if (s.asking >= 0 || s.won || s.dying || o.t < RISE || !near({ x: o.x + o.w / 2, y: o.y + o.h / 2 }, 22)) return true;
       s.carry.push({ block: o.block, x: o.x + o.w / 2, y: o.y + o.h / 2, fresh: true }); return false;
     });
-    // La pregunta solo se abre en suelo firme: si se coge en el aire o sobre algo que se mueve, el símbolo acompaña al jugador hasta que pisa.
+    // La pregunta se abre en suelo firme o sobre una plataforma colgada (lámparas): si se coge en el aire o sobre otra cosa que se mueve, el símbolo acompaña al jugador hasta entonces.
     s.hold = Math.max(0, s.hold - dt);
     if (s.carry.length && s.asking < 0 && !s.won && !s.dying) {
       const o = s.carry[0];
-      if (p.grounded && p.ride < 0 && !s.hold) {
+      if (p.grounded && (p.ride < 0 || L.movers[p.ride].swing) && !s.hold) {
         s.carry.shift(); s.asking = o.block; p.safe = Math.max(p.safe, 1); p.buffer = 0;
         emit('question', o.fresh ? o.x : p.x + p.w / 2, o.fresh ? o.y : p.y - G.CARRY, { index: o.block });
       } else if (o.fresh) emit('carry', o.x, o.y);

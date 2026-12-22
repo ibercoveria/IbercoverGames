@@ -83,7 +83,7 @@ La música va por escenario: se repite en bucle y se funde al cambiar; si dos co
 
 El motor detecta los precipicios sin apoyos de 5 a 9 casillas, que se cruzan corriendo (`L.pits`). Déjales 13 casillas llanas antes y un punto de control.
 
-Preguntas: la caja suelta el símbolo de Ibercover, que se escapa como la seta de los clásicos. Al alcanzarlo, el tiempo se frena y se abre el cuadro. Si se coge en el aire o sobre una plataforma móvil, el símbolo acompaña al jugador y la pregunta se abre al pisar suelo firme (o al reaparecer, si se cae antes). Al volver hay 2 s a salvo, con parpadeo, y una cámara lenta breve. Hay 7 segundos para responder desde que se ven las respuestas (`answerTime` en `src/config.js`). El símbolo siempre baja al suelo y, si hay un precipicio, se pierde. Si fallas, tu respuesta sale en rojo y la correcta en verde; si se acaba el tiempo, solo la correcta. El texto `explain` de las preguntas no aparece en el juego. `quizLook: 'papiro'` en `registerWorld` elige su aspecto; sin él sale el de los dos hexágonos. Para crear otro, copia un bloque `[data-look=...]` de `css/preguntas.css`.
+Preguntas: la caja suelta el símbolo de Ibercover, que se escapa como la seta de los clásicos. Al alcanzarlo, el tiempo se frena y se abre el cuadro. Si se coge en el aire o sobre una plataforma móvil que no sea colgada, el símbolo acompaña al jugador y la pregunta se abre al pisar suelo firme (o al reaparecer, si se cae antes). Al volver hay 2 s a salvo, con parpadeo, y una cámara lenta breve. Hay 7 segundos para responder desde que se ven las respuestas (`answerTime` en `src/config.js`). El símbolo siempre baja al suelo y, si hay un precipicio, se pierde. Si fallas, tu respuesta sale en rojo y la correcta en verde; si se acaba el tiempo, solo la correcta. El texto `explain` de las preguntas no aparece en el juego. `quizLook: 'papiro'` en `registerWorld` elige su aspecto; sin él sale el de los dos hexágonos. Para crear otro, copia un bloque `[data-look=...]` de `css/preguntas.css`.
 
 Marcador: el icono de lo que se recoge es el propio dibujo `entities.gem` del mundo. `gems: 'pergaminos'` en `registerWorld` le da nombre en el resultado.
 
@@ -99,7 +99,7 @@ Trampas (`src/core/traps.js`; todas van por el reloj, sin azar, y tienen dibujo 
 - **Plataforma en péndulo**, en un elemento de `movers`: `swing: { len, deg }` con `period`. Lleva al jugador. Dibujo: `entities.swing`.
 - **Enemigo volador**: `V` en el texto del nivel. Va en onda y se puede pisar. Dibujo: `entities.flyer`.
 
-Las plataformas de este apartado no cuentan como suelo firme para abrir preguntas.
+De las plataformas de este apartado, solo las colgadas (`swing`) cuentan como suelo firme para abrir preguntas.
 
 Piezas que cuentan la historia: `decor: [{ x: 3, kind: 'hito', text: ['Roma', '1770'] }]` en una sección coloca un dibujo fijo en el suelo de esa columna, sin efecto en el juego. Lo pinta `entities.decor(c, P, d, s, t)`, con `s` en segundos desde que el jugador se acercó (0 si aún no), para animarlo una vez. `room` es el espacio que se deja sin adornos alrededor. Ejemplo: `src/themes/goya-vida.js`. El protagonista recibe `pose.theme`, el escenario en que está, por si cambia de aspecto durante el recorrido. `stay: true` en una capa hace que lo que pinta `live` se hunda con ella al salir, en lugar de desvanecerse.
 
