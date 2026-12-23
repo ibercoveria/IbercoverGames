@@ -1,6 +1,6 @@
 // Teclado, táctil y mando se reducen a { x, run, down, jump, jumpPressed }.
 (function (G) {
-  const LEFT = ['ArrowLeft', 'KeyA'], RIGHT = ['ArrowRight', 'KeyD'], JUMP = ['ArrowUp', 'KeyW', 'KeyZ'], RUN = ['Space', 'ShiftLeft', 'ShiftRight', 'KeyX'], DOWN = ['ArrowDown', 'KeyS'];
+  const LEFT = ['ArrowLeft', 'KeyA'], RIGHT = ['ArrowRight', 'KeyD'], JUMP = ['Space', 'ArrowUp', 'KeyW', 'KeyZ'], RUN = ['ShiftLeft', 'ShiftRight', 'KeyX'], DOWN = ['ArrowDown', 'KeyS'];
   const down = new Set(), touch = { left: false, right: false, jump: false, run: false, down: false }; let queued = false, padJump = false, padOn = false, dir = 0; // dir: última dirección pulsada; si coinciden las dos, manda la más reciente
   const toward = (d, on) => { if (on) dir = d; };
   const typing = e => /^(INPUT|SELECT|TEXTAREA)$/.test(e.target.tagName) || (e.target.tagName === 'BUTTON' && e.code === 'Space');

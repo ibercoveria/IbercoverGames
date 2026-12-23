@@ -64,11 +64,18 @@ addEventListener('load', () => { try { if (entera) sessionStorage.removeItem('re
 <section id="help" class="card">
   <h2>Cómo se juega</h2>
   <ol>
-    <li><i class="ico run"></i><div><b>Corre y salta</b><span class="keyboard">Izquierda y derecha para moverte, arriba para saltar y abajo para agacharte. Mantén Espacio para correr: así cruzas los huecos grandes. Si tu teclado no responde con las tres teclas a la vez, corre con Mayús.</span><span class="tactil">Para cruzar los huecos grandes, mantén Correr y desliza el pulgar hasta Saltar.</span></div></li>
+    <li><i class="ico run"></i><div><b>Corre y salta</b><span class="keyboard">Corriendo se salta más lejos: así cruzas los huecos grandes.</span><span class="tactil">Para cruzar los huecos grandes, mantén Correr y desliza el pulgar hasta Saltar.</span></div></li>
     <li><i class="ico block"></i><div><b>Golpea los bloques</b><span>Dales con la cabeza y alcanza el símbolo que sale antes de que se escape.</span></div></li>
     <li><i class="ico sign"></i><div><b>Acierta y crece</b><span>Tienes unos segundos para responder. Si eres grande, aguantas un golpe más y rompes ladrillos.<em id="power-tip"> La última pregunta te da un superpoder para el enemigo final: con Correr, lanzas un ataque en cada pulsación.</em></span></div></li>
   </ol>
+  <ul class="teclas keyboard"></ul>
   <button id="ready" class="big" type="button">Entendido</button>
+</section>
+
+<section id="controls" class="card" role="dialog" aria-modal="true" aria-labelledby="controls-title">
+  <h2 id="controls-title">Cómo jugar</h2>
+  <ul class="teclas"></ul>
+  <div class="row"><button id="controls-go" class="big" type="button">Empezar</button><label><input id="controls-known" type="checkbox"> No volver a mostrar</label></div>
 </section>
 
 <section id="points" role="dialog" aria-modal="true" aria-labelledby="points-title">
@@ -113,6 +120,7 @@ addEventListener('load', () => { try { if (entera) sessionStorage.removeItem('re
   <button id="resume" type="button">Seguir jugando</button>
   <button id="mist" type="button" hidden>Degradado: 100 %</button>
   <button id="restart" type="button">Empezar de nuevo</button>
+  <button id="controls-see" class="keyboard" type="button">Teclas</button>
   <button id="worth2" type="button">Cómo se puntúa</button>
   <button id="mute" type="button">Sonido: sí</button>
   <button id="exit" type="button">Volver al menú</button>
@@ -200,6 +208,7 @@ addEventListener('load', () => { try { if (entera) sessionStorage.removeItem('re
 <script src="src/view/renderer.js"></script>
 <script src="src/view/menu.js"></script>
 <script src="src/view/points.js"></script>
+<script src="src/view/teclas.js"></script>
 <script src="src/view/splash.js"></script>
 <script src="src/input.js"></script>
 <script src="src/ranking.js"></script>

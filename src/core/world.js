@@ -23,7 +23,7 @@
       clock: 0, time: 0, deaths: 0, won: false, party: 0, hops: 0, checkpoint: -1,
       coins: L.coins.map(() => false), gems: L.gems.map(() => false),
       enemies: freshEnemies(L), movers: L.movers.map(() => ({ x: 0, y: 0, px: 0, py: 0, sink: 0, fall: 0, free: 0 })), // sink: cuánto se ha hundido
-      blocks: L.blocks.map(() => FRESH), items: [], carry: [], hold: 0, asking: -1, right: 0, asked: 0, streak: 0, bestStreak: 0, lean: 0, stomps: 0, downed: L.enemies.map(() => false),
+      blocks: L.blocks.map(() => FRESH), items: [], carry: [], hold: 0, asking: -1, right: 0, asked: 0, streak: 0, bestStreak: 0, stomps: 0, downed: L.enemies.map(() => false),
       player: { w: 40, h: SMALL, big: false, crouch: false, power: false, held: false, cast: 0 }, events: []
     };
     s.boss = G.createBoss(L); s.shots = []; s.balls = L.cannons.map(() => -1); s.prize = null; s.earned = s.beaten = false; // enemigo final, versos en el aire y objeto del poder (src/core/boss.js)
@@ -105,29 +105,19 @@
 
   // El símbolo que suelta una caja: asoma despacio y echa a andar. Cae, rebota en las paredes y se pierde si cae a un hueco.
   const PARTY = G.PARTY = { beat: .42, hops: 7, time: 3.9 }; // celebración: segundos por golpe, saltos y duración total
-  const RISE = .9, ITEM = 44, CATCH = 2.9; G.CARRY = 34; // altura sobre la cabeza a la que acompaña el símbolo
+  const RISE = .9, ITEM = 44; G.CARRY = 34; // altura sobre la cabeza a la que acompaña el símbolo
   G.coin = (a, b) => { let h = Math.imul(a + 1, 0x9e3779b1) ^ Math.imul(b + 1, 0x85ebca6b); h = Math.imul(h ^ h >>> 15, 0x2c1b3c6d); h ^= h >>> 13; return h & 1 ? 1 : -1; }; // cara o cruz a partir de dos números enteros
-  function sprout(L, s, i, tune) {
+  function sprout(L, s, i) {
     const b = L.blocks[i], make = dir => ({ block: i, t: 0, w: ITEM, h: ITEM, x: b.x - ITEM / 2, y: b.y - ITEM / 2, px: b.x - ITEM / 2, py: b.y - ITEM / 2, dir, vy: 0, grounded: false });
-    // Sale al azar hacia un lado u otro, para que unas veces toque avanzar y otras volver atrás, y nunca tres veces seguidas hacia el mismo.
-    // Si por un lado se perdería antes de CATCH segundos, por ahí sale prudente (shy): da la vuelta al llegar al precipicio, una sola vez.
-    // Si ni así da tiempo, ese lado no entra en el sorteo.
+    // Sale al azar hacia un lado u otro, en todas las cajas por igual. Si va hacia un precipicio, cae y se pierde (Carlos, 2026-12-23).
     // El azar sale del instante exacto del golpe: nadie puede preverlo al jugar y, al repetir la partida en el servidor, da lo mismo.
-    const life = (dir, shy) => { const it = make(dir); it.shy = shy; for (let q = 0; q < 8; q += 1 / 120) if (!moveItem(L, s, it, 1 / 120, tune)) return q; return 8; };
-    const side = dir => { const shy = life(dir, false) < CATCH; return { shy, time: shy ? life(dir, true) : CATCH }; }, right = side(1), left = side(-1);
-    const free = Math.min(right.time, left.time) >= CATCH, dir = !free ? (right.time >= left.time ? 1 : -1) : Math.abs(s.lean) > 1 ? -Math.sign(s.lean) : G.coin(Math.round(s.clock * 120), i);
-    s.lean = dir * s.lean > 0 ? s.lean + dir : dir; // cuántos seguidos hacia el mismo lado
-    return Object.assign(make(dir), { shy: (dir > 0 ? right : left).shy });
-  }
-  function overPit(L, x, y) { // nada donde caer por debajo de este punto
-    const c = Math.floor(x / T); for (let r = Math.floor(y / T); r * T < L.height; r++) if (L.isSolid(c, r)) return false;
-    return !L.ledges.some(l => x > l.x && x < l.x + l.w && l.y >= y - 1);
+    return make(G.coin(Math.round(s.clock * 120), i));
   }
   function moveItem(L, s, it, dt, tune) { // devuelve false cuando se ha perdido
     it.px = it.x; it.py = it.y; it.t += dt;
     if (it.t < RISE) { it.y = L.blocks[it.block].y - it.h / 2 - (T / 2 + it.h / 2) * it.t / RISE; return true; }
     const dx = it.dir * tune.itemSpeed * T * dt, front = it.dir > 0 ? it.x + it.w + dx : it.x + dx;
-    const W = G.bossWalls(L, s); if (front < 0 || front > L.width || W && it.dir > 0 && front > (s.boss.mode === 'sleep' ? L.boss.x0 : W.x1) || W && it.dir < 0 && front < W.x0 || hitTile(L, s, it.x + dx, it.y, it.w, it.h)) it.dir *= -1; else if (it.shy && overPit(L, it.x + it.w / 2 + dx, it.y + it.h)) { it.dir *= -1; it.shy = false; } else it.x += dx;
+    const W = G.bossWalls(L, s); if (front < 0 || front > L.width || W && it.dir > 0 && front > (s.boss.mode === 'sleep' ? L.boss.x0 : W.x1) || W && it.dir < 0 && front < W.x0 || hitTile(L, s, it.x + dx, it.y, it.w, it.h)) it.dir *= -1; else it.x += dx;
     it.vy = Math.min(12 * T, it.vy + 45 * T * dt); const feet = it.y + it.h, y = it.y + it.vy * dt; let top = Infinity;
     const hit = hitTile(L, s, it.x, y, it.w, it.h); if (hit) top = hit.r * T;
     for (const l of L.ledges) if (it.x + it.w > l.x && it.x < l.x + l.w && feet <= l.y + 1 && y + it.h >= l.y) top = Math.min(top, l.y);
@@ -142,7 +132,7 @@
     if (i < 0) return;
     const b = L.blocks[i], top = b.r * T;
     s.enemies.forEach((e, k) => { if (e.alive && Math.abs(e.y + e.h - top) < 3 && e.x + e.w > b.x - 32 && e.x < b.x + 32) kill(s, e, k, emit); });
-    if (b.type === 'question' && s.blocks[i] === FRESH) { s.blocks[i] = USED; s.items.push(sprout(L, s, i, tune)); emit('sprout', b.x, b.y, { index: i }); }
+    if (b.type === 'question' && s.blocks[i] === FRESH) { s.blocks[i] = USED; s.items.push(sprout(L, s, i)); emit('sprout', b.x, b.y, { index: i }); }
     else if (b.type === 'brick' && p.big) { s.blocks[i] = BROKEN; emit('break', b.x, b.y, { index: i }); }
     else emit('bump', b.x, b.y, { index: i });
   }

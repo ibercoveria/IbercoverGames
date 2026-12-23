@@ -3,7 +3,7 @@
   const $ = id => document.getElementById(id), DT = 1 / 120, KEY = 'plataformas-ajustes-2';
   const el = (tag, props = {}, ...kids) => { const e = Object.assign(document.createElement(tag), props); e.append(...kids); return e; };
   let saved = {}; try { saved = JSON.parse(localStorage.getItem(KEY)) || {}; } catch { /* sin almacenamiento */ }
-  const cfg = { world: G.worlds[saved.world] ? saved.world : G.config.worldId, name: String(saved.name || ''), seen: Array.isArray(saved.seen) ? saved.seen : [], points: saved.points === true }; // points: ya no hace falta enseñar la ventana de puntos al empezar
+  const cfg = { world: G.worlds[saved.world] ? saved.world : G.config.worldId, name: String(saved.name || ''), seen: Array.isArray(saved.seen) ? saved.seen : [], points: saved.points === true, keys: saved.keys === true }; // points: ya no hace falta enseñar la ventana de puntos al empezar
   const tune = G.TUNING;
   const save = () => { try { localStorage.setItem(KEY, JSON.stringify(cfg)); } catch { /* sin almacenamiento */ } };
 
@@ -140,7 +140,7 @@
   function goBack() {
     if (document.body.classList.contains('fogging')) $('fogbar').querySelector('.big').click();
     else if (mode === 'play') pause(true);
-    else if (mode === 'points' && from === 'pause') { setMode('pause'); $('resume').focus({ preventScroll: true }); }
+    else if ((mode === 'points' || mode === 'controls') && from === 'pause') { setMode('pause'); $('resume').focus({ preventScroll: true }); }
     else if (mode !== 'quiz' && mode !== 'menu') menu(); // con una pregunta abierta no hace nada: el tiempo corre
   }
   let watcher = null, undoing = false; const native = 'CloseWatcher' in globalThis, marked = () => !!history.state?.dentro;
@@ -164,18 +164,30 @@
     if (from === 'start') view.open(); setMode('play'); document.activeElement?.blur();
   };
   $('known').onchange = e => { cfg.points = e.target.checked; save(); }; $('go').onclick = leave; $('worth').onclick = () => points('menu'); $('worth2').onclick = () => points('pause');
-  const begin = () => { start(); if (!cfg.points) points('start'); };
+  // Ventana de teclas: sale al empezar desde el menú, solo donde se juega con teclado, y después queda en «Cómo se juega» y en la pausa.
+  // La casilla viene marcada: con verla una vez basta, salvo que se quite.
+  const desk = () => !matchMedia('(pointer:coarse)').matches;
+  const controls = where => { from = where; $('controls-go').textContent = where === 'pause' ? 'Volver' : cfg.points ? 'Empezar' : 'Siguiente'; $('controls-known').checked = true; $('controls-known').parentNode.hidden = where === 'pause'; opened = performance.now(); setMode('controls'); $('controls-go').focus({ preventScroll: true }); };
+  const learnt = () => {
+    if (mode !== 'controls' || performance.now() - opened < 300) return;
+    if (from === 'pause') { setMode('pause'); return $('resume').focus({ preventScroll: true }); }
+    cfg.keys = $('controls-known').checked; save(); if (!cfg.points) return points('start');
+    view.open(); setMode('play'); document.activeElement?.blur();
+  };
+  $('controls-go').onclick = learnt; $('controls-see').onclick = () => controls('pause');
+  const begin = () => { start(); if (desk() && !cfg.keys) controls('start'); else if (!cfg.points) points('start'); };
   // La rueda detiene la partida y enseña las opciones; la música sigue.
   const pause = on => { if (mode !== (on ? 'play' : 'pause')) return; setMode(on ? 'pause' : 'play'); if (on) $('resume').focus({ preventScroll: true }); else document.activeElement?.blur(); };
   $('play').onclick = begin; $('again').onclick = $('restart').onclick = $('replay').onclick = start; $('exit').onclick = $('back').onclick = $('home').onclick = menu; $('ranks').onclick = () => board(world.id); $('how').onclick = () => { setMode('help'); $('ready').focus({ preventScroll: true }); }; $('ready').onclick = menu;
   $('skip').onclick = () => board(world.id);
   $('mute').onclick = mute; G.online?.onMist(() => haze()); $('boxes').onclick = boxes; $('gear').onclick = () => pause(mode === 'play'); $('resume').onclick = $('game').onclick = () => pause(false);
-  document.addEventListener('click', e => { const b = e.target.closest('button'); if (b && e.detail && mode === 'play') b.blur(); }); // el espacio vuelve a ser correr
-  $('name').addEventListener('keydown', e => { if (e.repeat && e.code === 'Space') e.preventDefault(); }); // si se llega a la meta corriendo, no llena el nombre de espacios
+  document.addEventListener('click', e => { const b = e.target.closest('button'); if (b && e.detail && mode === 'play') b.blur(); }); // el espacio vuelve a ser saltar
+  document.addEventListener('keydown', e => { if (e.repeat && e.code === 'Space' && e.target.tagName === 'BUTTON') e.preventDefault(); }, true); // el espacio que se traía pulsado de saltar no aprieta el botón de la ventana que se abre
+  $('name').addEventListener('keydown', e => { if (e.repeat && e.code === 'Space') e.preventDefault(); }); // si se llega a la meta saltando, no llena el nombre de espacios
   addEventListener('keydown', e => {
     if (e.code === 'Escape' && mode !== 'menu') e.preventDefault(); // la atiende este juego, no el «atrás» del navegador
     if (e.repeat || e.ctrlKey || e.metaKey || e.altKey || e.target.tagName === 'INPUT' && e.target.type !== 'checkbox') return;
-    if (e.code === 'Escape' && mode === 'points') return leave();
+    if (e.code === 'Escape' && mode === 'points') return leave(); if (e.code === 'Escape' && mode === 'controls') return learnt();
     if (e.code === 'Escape' || e.code === 'KeyP') { if (mode === 'play' || mode === 'pause') return pause(mode === 'play'); }
     if (e.code === 'Escape' && (mode === 'help' || mode === 'board')) return menu();
     if (mode === 'menu' && (e.code === 'ArrowLeft' || e.code === 'ArrowRight')) { const ids = order, n = ids.indexOf(world.id) + (e.code === 'ArrowRight' ? 1 : -1); return load(ids[(n + ids.length) % ids.length]); }
@@ -240,13 +252,13 @@
       const dt = Math.min(.05, (now - last) / 1000 || 0); last = now;
       const inp = mode === 'play' ? G.input.read() : still();
       if (pending) inp.jumpPressed = true; pending = acc + dt < DT && inp.jumpPressed; // la pulsación espera al siguiente paso
-      if (mode === 'pause' || mode === 'points') { /* todo quieto */ }
+      if (mode === 'pause' || mode === 'points' || mode === 'controls') { /* todo quieto */ }
       else if (mode !== 'quiz') { warp = Math.min(1, warp + dt * 1.4); advance(dt * warp, inp); }
       else if (slow > 0) { slow -= dt; advance(dt * Math.max(0, slow / SLOW) ** 2, { ...still(), drift: true }); } // cámara lenta hasta pararse
       if (mode === 'quiz') countdown(dt);
       const x = state.player.x, z = level.zones.find(z => x < z.x1) || level.zones.at(-1);
       G.soundtrack.update(dt, z?.themeId || world.themeId, { active: !brand(), hush: state.won, done: state.won });
-      if (brand() || mode === 'board') G.menu.draw(dt); else { view.wait = mode === 'points'; view.draw(shock ? shock.s : state, shock ? 1 : acc / DT, mode === 'pause' || mode === 'points' && from === 'pause' ? 0 : dt, tune); hud(); }
+      if (brand() || mode === 'board') G.menu.draw(dt); else { view.wait = mode === 'points' || mode === 'controls'; view.draw(shock ? shock.s : state, shock ? 1 : acc / DT, mode === 'pause' || (mode === 'points' || mode === 'controls') && from === 'pause' ? 0 : dt, tune); hud(); }
       tint(now);
     }
     requestAnimationFrame(frame);

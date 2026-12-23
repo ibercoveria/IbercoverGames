@@ -147,7 +147,7 @@ test('el símbolo siempre baja del bloque: llega al suelo o se pierde por un pre
     } });
   }
 });
-test('el símbolo sale unas veces hacia cada lado, deja tiempo para cogerlo y repite el mismo lado en el mismo instante', () => {
+test('el símbolo sale al azar hacia los dos lados en todas las cajas y repite el mismo lado en el mismo instante', () => {
   const side = (L, i, wait) => {
     const b = L.blocks[i], s = G.createState(L), p = s.player; s.enemies = []; run(L, s, wait, () => { p.safe = 9; return idle; });
     p.x = p.px = b.x - 20; p.y = p.py = (b.r + 1) * T + 4; p.vy = -600; p.grounded = false; G.step(L, s, { x: 0, jump: true }, DT, tune); const dir = s.items[0].dir; let t = 0;
@@ -155,17 +155,8 @@ test('el símbolo sale unas veces hacia cada lado, deja tiempo para cogerlo y re
   };
   for (const w of Object.values(G.worlds)) {
     const L = G.buildLevel(G.levels[w.levelId]), asks = L.blocks.flatMap((b, i) => b.type === 'question' ? [i] : []); let both = 0;
-    for (const i of asks) { const all = Array.from({ length: 12 }, (_, k) => side(L, i, k * .13)); assert.ok(all.every(([, t]) => t > 2.7), `${w.id} ${L.blocks[i].c}: ${all}`); if (new Set(all.map(([d]) => d)).size === 2) both++; }
+    for (const i of asks) { const all = Array.from({ length: 12 }, (_, k) => side(L, i, k * .13)); if (new Set(all.map(([d]) => d)).size === 2) both++; }
     assert.equal(both, asks.length, `${w.id}: ${both} de ${asks.length} salen a los dos lados`); assert.deepEqual(side(L, asks[0], .5), side(L, asks[0], .5));
-  }
-});
-test('nunca salen tres símbolos seguidos hacia el mismo lado', () => {
-  for (const w of Object.values(G.worlds)) for (let n = 0; n < 12; n++) {
-    const L = G.buildLevel(G.levels[w.levelId]), s = G.createState(L), p = s.player, dirs = []; s.enemies = []; s.boss = null;
-    for (const b of L.blocks.filter(b => b.type === 'question')) {
-      s.clock += .4 + n * .37; s.items = []; p.safe = 9; p.x = p.px = b.x - 20; p.y = p.py = (b.r + 1) * T + 4; p.vy = -600; p.grounded = false; G.step(L, s, { x: 0, jump: true }, DT, tune); dirs.push(s.items[0].dir);
-    }
-    assert.ok(!dirs.some((d, i) => i > 1 && d === dirs[i - 1] && d === dirs[i - 2]), `${w.id}: ${dirs}`);
   }
 });
 test('si el grande queda encajado en un paso bajo, puede salir andando a los dos lados', () => {
