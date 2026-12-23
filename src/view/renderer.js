@@ -55,6 +55,7 @@
       // solid: la capa entra y sale entera por el suelo, sin transparencias. exit: sale con su propia animación. w: cada cuánto se repite.
       const art = (l, i, { sunk = 0, alpha = 1, alive = 1, growing = 1, clear = 1, leaving = false } = {}) => {
         const base = drop(l), vivo = growing < 1 && l.grow; if (sunk >= 1 || base <= 0) return;
+        if (R.wait) clear = 0; // con una ventana delante, lo que ocurre una sola vez espera a que se cierre
         // enter: la capa se construye sola, una vez por partida, cuando ya no le tapa nada de la escena anterior.
         if (l.enter && clear > .4) l.born[i] ??= t; const made = !l.enter || calm || vivo ? 1 : l.born[i] === undefined ? 0 : (t - l.born[i]) / l.enter.time;
         c.save(); if (sunk > 0) { c.beginPath(); c.rect(0, 0, view.w, base + 1); c.clip(); }
@@ -124,6 +125,7 @@
     const R = {
       dim: 0, // 1: la escena se apaga alrededor del protagonista mientras hay una pregunta
       mist: true, // la niebla que separa el fondo del plano de juego
+      wait: false, // hay una ventana delante de la partida: las animaciones de una sola vez no empiezan
       debug: false, camera: () => last, resetCamera() { decorAt.length = 0; cam.reset(); scenery.reset(); fight?.reset(); for (const k of kits.values()) k.born.length = 0; }, open() { if (!calm) iris = 1; },
       get theme() { return G.themes[zones[here].id]; },
       // Del mundo a píxeles de la página, para que el cuadro de pregunta salga de donde estaba el objeto.
@@ -225,7 +227,7 @@
 
         // Objetos
         const put = (x, y, fn, m) => { if (seen(x, m)) { const q = th(x); at(x, y, () => fn(q.entities, q.palette)); } };
-        L.decor.forEach((d, i) => { if (decorAt[i] === undefined && Math.abs(p.x - d.x) < 6.5 * T) decorAt[i] = t; put(d.x, d.y, (E, Q) => E.decor?.(c, Q, d, calm ? 99 : decorAt[i] === undefined ? 0 : t - decorAt[i] + .001, calm ? 0 : t), 320); });
+        L.decor.forEach((d, i) => { if (!R.wait && decorAt[i] === undefined && Math.abs(p.x - d.x) < 6.5 * T) decorAt[i] = t; put(d.x, d.y, (E, Q) => E.decor?.(c, Q, d, calm ? 99 : decorAt[i] === undefined ? 0 : t - decorAt[i] + .001, calm ? 0 : t), 320); });
         put(L.goal.x, L.goal.y, (E, Q) => E.goal(c, Q, t, s.won), 200);
         L.checkpoints.forEach((k, i) => { flags[i] += ((i <= s.checkpoint ? 1 : 0) - flags[i]) * Math.min(1, dt * 9); put(k.x, k.y, (E, Q) => E.checkpoint(c, Q, t, flags[i] > .02 ? flags[i] : 0)); });
         L.springs.forEach((k, i) => put(k.x, k.y, (E, Q) => E.spring(c, Q, springs[i])));

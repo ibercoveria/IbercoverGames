@@ -190,7 +190,7 @@
     }
 
     const push = G.windPush(L, s); if (push && !input.drift) { const vx = p.vx; moveX(L, s, p, push * dt); p.vx = vx; }
-    for (const d of L.winds) if (p.x > d.x0 - 6 * T && p.x < d.x1 + 6 * T && G.windAt(d, s.clock).phase === 'blow' && G.windAt(d, s.clock - dt).phase === 'warn') emit('gust', p.x, p.y);
+    for (const d of L.winds) if (p.x > d.x0 - 6 * T && p.x < d.x1 + 6 * T && G.windAt(d, s.clock).phase === 'blow' && G.windAt(d, s.clock - dt).phase === 'warn') { emit('gust', p.x, p.y); break; } // un solo silbido aunque haya dos tramos seguidos
 
     // --- Horizontal
     if (p.grounded) { p.run = !!input.run; resize(L, s, !!input.down); } // en el aire se conserva la carrera del despegue

@@ -218,7 +218,7 @@
       if (mode === 'quiz') countdown(dt);
       const x = state.player.x, z = level.zones.find(z => x < z.x1) || level.zones.at(-1);
       G.soundtrack.update(dt, z?.themeId || world.themeId, { active: !brand(), hush: state.won, done: state.won });
-      if (brand() || mode === 'board') G.menu.draw(dt); else { view.draw(state, acc / DT, mode === 'pause' ? 0 : dt, tune); hud(); }
+      if (brand() || mode === 'board') G.menu.draw(dt); else { view.wait = mode === 'points'; view.draw(state, acc / DT, mode === 'pause' || mode === 'points' && from === 'pause' ? 0 : dt, tune); hud(); }
     }
     requestAnimationFrame(frame);
   }

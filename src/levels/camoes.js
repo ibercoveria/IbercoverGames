@@ -2,6 +2,7 @@
 // Hay tres precipicios limpios (Rúa, fuego y poemas) que solo se cruzan corriendo: llano para coger carrera y punto de control antes.
 // Cada escenario mide 35 casillas o más, para que el fondo cambie poco a poco, y termina en un hueco.
 (function (G) {
+  const GALE = { dir: -1, period: 5.6, blow: 2 }; // las tres zonas del mar soplan a la vez
   G.registerLevel({
     id: 'camoes', depth: 3, par: 118,
     sections: [
@@ -131,17 +132,31 @@
         '.C..........E............C.....................',
         '##############..###....##################......'],
         drops: [{ x: 5, period: 3, phase: .1 }, { x: 11, period: 2.8, phase: .55 }, { x: 20, period: 3.2, phase: .3 }, { x: 27, period: 2.9, phase: .8 }, { x: 32, period: 3, phase: .45 }] },
+      // Viento de la tormenta: donde se reaparece se ve pero no empuja, en la nao frena y entre las barcas apenas se nota.
       { name: 'Mar: la nao', themeId: 'camoes-mar', rows: [
-        '..................................',
-        '..................................',
-        '..................................',
-        '..................................',
-        '..................................',
-        '............?.....................',
-        '...............................oo.',
-        '.....................oo........##.',
-        '..C.....E........E..####.....E.##.',
-        '##########################..######'] },
+        '........',
+        '........',
+        '........',
+        '........',
+        '........',
+        '........',
+        '........',
+        '........',
+        '..C.....',
+        '########'],
+        wind: { ...GALE, force: 0 } },
+      { name: 'Mar: la cubierta', rows: [
+        '..........................',
+        '..........................',
+        '..........................',
+        '..........................',
+        '..........................',
+        '....?.....................',
+        '.......................oo.',
+        '.............oo........##.',
+        'E........E..####.....E.##.',
+        '##################..######'],
+        wind: { ...GALE, force: .6 } },
       { name: 'Mar: el naufragio', rows: [
         '................................',
         '................*...............',
@@ -153,6 +168,7 @@
         '..................###...........',
         '...oo.............###...........',
         '###.....####......###.......####'],
+        wind: { ...GALE, force: .2 },
         movers: [
           { x: 12, y: 9, toX: 15, w: 3, period: 4.4 },
           { x: 21, y: 9, toX: 25, w: 3, period: 4.6, phase: .25 }] },

@@ -1,6 +1,6 @@
 // Trampas opcionales de los niveles: viento a rachas, plataformas intermitentes, plataformas colgadas que se balancean y cañones.
 // Solo reglas. Todo sale del reloj de la partida, sin azar, así que en cada intento ocurre lo mismo. El dibujo está en cada tema (entities).
-//   wind en una sección      { dir, period, blow, phase }: ráfaga de blow segundos en cada ciclo; dir -1 sopla hacia la izquierda
+//   wind en una sección      { dir, period, blow, phase, force }: ráfaga de blow segundos en cada ciclo; dir -1 sopla hacia la izquierda; force, cuánto empuja (1 si no se pone; 0, solo se ve)
 //   blink en un móvil        { period, on, phase }: se pisa durante on segundos de cada ciclo
 //   swing en un móvil        { len, deg }: cuelga de un punto len casillas más arriba y se balancea deg grados a cada lado, en period segundos
 //   cannons en una sección   [{ x, dir, period, phase, range }]: bala a ras de suelo que se salta o se pisa
@@ -26,7 +26,7 @@
   // Lo que arrastra el viento al jugador, en unidades por segundo.
   G.windPush = function (L, s) {
     const p = s.player, x = p.x + p.w / 2, d = L.winds.find(w => x >= w.x0 && x < w.x1); if (!d || p.crouch || s.won) return 0;
-    const w = G.windAt(d, s.clock); return w.phase === 'blow' ? d.dir * w.k * (p.grounded ? R.wind.ground : R.wind.air) * T : 0;
+    const w = G.windAt(d, s.clock); return w.phase === 'blow' ? d.dir * w.k * (d.force ?? 1) * (p.grounded ? R.wind.ground : R.wind.air) * T : 0;
   };
 
   // on: se puede pisar. k: cuánto se ve, de 0 a 1.

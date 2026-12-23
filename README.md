@@ -93,7 +93,7 @@ Plataformas que se hunden: `~` en el texto del nivel (`~~~` mide 3 casillas) o `
 
 Trampas (`src/core/traps.js`; todas van por el reloj, sin azar, y tienen dibujo por defecto en `src/themes/base.js`):
 
-- **Viento**, en una sección: `wind: { dir: -1, period: 6, blow: 2, phase: 0 }`. Avisa 0,7 s y sopla `blow` segundos; agachado no arrastra. Dibujo: `entities.wind`. No lo pongas en los precipicios de correr.
+- **Viento**, en una sección: `wind: { dir: -1, period: 6, blow: 2, phase: 0 }`. Avisa 0,7 s y sopla `blow` segundos; agachado no arrastra. `force` cambia cuánto empuja (1 si no se pone; 0, solo se ve). Dibujo: `entities.wind`. No lo pongas en los precipicios de correr.
 - **Cañón**, en una sección: `cannons: [{ x, dir, period, phase, range }]`. La bala va a ras de suelo: se salta o se pisa. Dibujos: `entities.cannon` y `entities.ball`.
 - **Plataforma que aparece y desaparece**, en un elemento de `movers`: `blink: { period, on, phase }`. Avisa parpadeando. Dibujo: `entities.blink`.
 - **Plataforma en péndulo**, en un elemento de `movers`: `swing: { len, deg }` con `period`. Lleva al jugador. Dibujo: `entities.swing`.
@@ -112,6 +112,7 @@ Si un tema lleva `morphFrom: 'otro-tema'` (mismos dibujos, otros colores), crece
 Niebla entre el fondo y el plano de juego: si la paleta de un tema lleva `mist: { color: 'r,g,b', alpha }`, se pinta un degradado de ese color, con bancos que se deslizan, por delante de todas las capas y por detrás del suelo, los objetos y los personajes. Es más densa a ras de suelo y casi nula arriba, y se funde con la de la escena siguiente. Sin `mist`, la escena queda como estaba. Valores que funcionan: `alpha` de .40 a .46; el color, el del aire de la escena (claro de día, un tono medio de la misma gama de noche, nunca blanco sobre negro). Un administrador puede quitarla en Ajustes («Degradado del fondo»), solo en su aparato.
 
 Una capa puede construirse sola al llegar: `enter: { time, draw(c, w, h, k, t, cv, view) }` pinta la capa mientras `k` va de 0 a 1, una vez por partida, cuando ya se ve despejada; con `k = 1` debe coincidir con `paint`. En `live`, `view.made` es ese avance y `view.hero`, la posición del protagonista dentro de la capa. Si el escenario que sigue a la pelea final lleva `morphFrom` del de la pelea, crece al vencer al enemigo y no al avanzar.
+Mientras la ventana de puntos está delante al empezar (`view.wait`), lo que ocurre una sola vez no arranca: `enter` se queda en 0, `view.clear` vale 0 y los adornos `decor` no despiertan. Lo que se mueve siempre sigue. Un tema no tiene que hacer nada, salvo basar sus animaciones de una vez en `view.clear`.
 
 Las piezas de dibujo que sirven a varios mundos están en `src/themes/comun.js` (`G.trazo`). Lo propio de un mundo va en su archivo (`camoes-comun.js`, `goya-comun.js`), así que retocar uno no cambia el otro.
 
