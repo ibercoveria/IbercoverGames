@@ -18,7 +18,7 @@ for (const a of r.path) for (let i = 0; i < r.hold; i++) {
     assert.equal((await pide('partida', { reglas, partida: { ...partida, runs: [1, 64, 3000], answers: [] } })).error, 'partida');
     const t = performance.now(), ok = await pide('partida', { reglas, partida }); assert.deepEqual(ok.marca, G.entry(L, s), JSON.stringify(ok)); assert.ok(ok.yo.superados.includes('prueba'));
     console.log(`Marca comprobada en ${Math.round(performance.now() - t)} ms`);
-    assert.equal((await pide('jugadores', { busca: '' })).error, 'permiso'); assert.equal((await pide('invitar')).error, 'permiso'); assert.equal((await pide('admin', { codigo: 'AAAAA-AAAAA' })).error, 'codigo');
+    assert.equal((await pide('jugadores', { busca: '' })).error, 'permiso'); assert.equal((await pide('invitar')).error, 'permiso'); assert.equal((await pide('ajustar', { niebla: false })).error, 'permiso'); assert.equal(typeof (await pide('ajustes')).niebla, 'boolean'); assert.equal((await pide('admin', { codigo: 'AAAAA-AAAAA' })).error, 'codigo');
     assert.ok((await pide('ranking', { mundo: 'prueba' })).filas.some(f => f.yo));
   } finally { assert.equal((await pide('borrar')).ok, true); }
   console.log('Servidor correcto');

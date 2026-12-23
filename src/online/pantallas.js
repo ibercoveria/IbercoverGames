@@ -73,7 +73,7 @@
   install.hidden = installed || !apple; addEventListener('beforeinstallprompt', e => { e.preventDefault(); offer = e; install.hidden = installed; }); addEventListener('appinstalled', () => { install.hidden = true; });
 
   // --- Ajustes del menú. El sonido y la pantalla completa son los mismos botones de la rueda de la partida.
-  const mirror = (id, icon, title) => { const b = line(icon, title, ' ', () => { $(id).click(); }), show = () => { b.hidden = $(id).hidden; b.querySelector('small').textContent = $(id).textContent.split(': ')[1] === 'sí' ? 'Activado' : 'Desactivado'; }; new MutationObserver(show).observe($(id), { childList: true, attributes: true, attributeFilter: ['hidden'] }); show(); return b; };
+  const mirror = (id, icon, title) => { const b = line(icon, title, ' ', () => { $(id).click(); }), show = () => { b.hidden = $(id).hidden; const [what, v] = $(id).textContent.split(': '), all = what.endsWith('para todos') ? ' para todo el mundo' : ''; b.querySelector('small').textContent = v === 'sí' ? `Activado${all}` : v === 'no' ? `Desactivado${all}` : $(id).textContent; }; new MutationObserver(show).observe($(id), { childList: true, attributes: true, attributeFilter: ['hidden'] }); show(); return b; };
   // Quien es administrador crea códigos; quien no lo es puede meter uno.
   const key2Go = button('Usar código', () => busy(key2Go, key2Say, async () => { await O.promote(key2.input.value); key2.input.value = ''; key2.box.open = false; key2Say.textContent = 'Ya eres administrador: tienes todos los mundos abiertos.'; })), key2Say = status(), key2 = adminField('key2', key2Go);
   key2.input.addEventListener('keydown', e => { if (e.key === 'Enter') key2Go.click(); });

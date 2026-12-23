@@ -65,12 +65,15 @@ const acciones = {
   async admin({ codigo }, { huella, ip }) {
     await cupo(`admin:${ip}`, 20); await cupo(`admin:${huella}`, 10); return { yo: await db('juego_hacer_admin', { p_huella: huella, p_codigo: await sha(codigoLimpio(codigo)) }) };
   },
+  // Ajustes que valen para todo el mundo: los lee cualquiera y los cambia el dueño.
+  ajustes: () => db('juego_ajustes', {}),
+  ajustar({ niebla }, { huella }) { if (typeof niebla !== 'boolean') throw new Fallo('formato'); return db('juego_ajustar', { p_huella: huella, p_niebla: niebla }); },
   borrar: (_, { huella }) => db('juego_borrar', { p_huella: huella }),
   jugadores: ({ busca }, { huella }) => db('juego_jugadores', { p_huella: huella, p_busca: llano(String(busca ?? '').slice(0, 40)) }),
   cambiar: ({ jugador, admin, oculto }, { huella }) => db('juego_cambiar', { p_huella: huella, p_jugador: uuid(jugador), p_admin: typeof admin === 'boolean' ? admin : null, p_oculto: typeof oculto === 'boolean' ? oculto : null })
 };
 const uuid = (v, opcional) => { if (opcional && v == null) return null; if (!UUID.test(String(v))) throw new Fallo('jugador'); return v; };
-const SIN_LLAVE = ['alta', 'entrar', 'ranking'];
+const SIN_LLAVE = ['alta', 'entrar', 'ranking', 'ajustes'];
 
 async function atender(req) {
   const cors = { 'access-control-allow-origin': '*', 'access-control-allow-headers': 'content-type, x-llave', 'access-control-allow-methods': 'POST', 'access-control-max-age': '86400' };
