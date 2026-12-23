@@ -7,6 +7,8 @@
 @font-face{font-family:Almendra;font-style:italic;src:url(../assets/fuentes/almendra-latin-700-italic.woff2) format("woff2");font-weight:700;font-display:swap}
 /* --arriba: lo que ocupan la barra del móvil y la cámara. Instalada y en vertical se deja un mínimo, porque hay móviles que dicen 0. */
 :root{color-scheme:dark;--arriba:env(safe-area-inset-top,0px);--cian:#00c8c8;--rojo:#ff0000;--noche:#0d0b1e;--linea:#ffffff59;--fondo:linear-gradient(118deg,#1b1838 5%,#241a3d 30%,#4a1d3f 68%,#583869)}
+/* Sin zoom: solo se admite desplazar (ni pellizco ni doble toque). Lo completa main.js, porque iOS no siempre hace caso a la etiqueta viewport. */
+*{touch-action:pan-x pan-y}input[type=range]{touch-action:pan-y}canvas{object-fit:cover}
 *{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent}
 @media(display-mode:standalone) and (orientation:portrait) and (pointer:coarse){:root{--arriba:max(30px,env(safe-area-inset-top,0px))}}
 html,body{height:100%;margin:0;overflow:hidden;background:var(--noche);color:#fff;font:400 16px/1.45 "Open Sauce One",system-ui,sans-serif}
@@ -17,7 +19,7 @@ html,body{height:100%;margin:0;overflow:hidden;background:var(--noche);color:#ff
 h1,h2,.big,#hud,#total{font-family:Archivo,"Arial Black",system-ui,sans-serif;font-stretch:125%;font-weight:850;margin:0}
 h1,.card h2{text-transform:uppercase;text-wrap:balance}
 h1{font-size:clamp(23px,3.4vw,31px);line-height:1.08}h2{font-size:15px}p{margin:0}b,dt{font-weight:800}
-button{user-select:none;-webkit-user-select:none;font:inherit;font-weight:600;color:#fff;background:#ffffff1c;border:1px solid var(--linea);border-radius:4px;min-height:44px;padding:8px 14px;cursor:pointer;touch-action:manipulation}
+button{user-select:none;-webkit-user-select:none;font:inherit;font-weight:600;color:#fff;background:#ffffff1c;border:1px solid var(--linea);border-radius:4px;min-height:44px;padding:8px 14px;cursor:pointer}
 button:active{background:#ffffff40}@media(hover:hover){button:hover{background:#ffffff33}}button[aria-pressed=true],button[aria-expanded=true]{background:#fff;color:var(--noche);border-color:#fff}
 :focus-visible{outline:3px solid #fff;outline-offset:3px}button:disabled{cursor:default}
 /* Jugar: el hexágono del símbolo, sin alargar, con el play dentro */

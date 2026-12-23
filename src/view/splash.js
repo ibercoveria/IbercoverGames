@@ -36,7 +36,7 @@
   function skip(e) { e.preventDefault(); e.stopPropagation(); finish(); }
 
   function draw() {
-    const dpr = Math.min(2, devicePixelRatio || 1), W = innerWidth, H = innerHeight;
+    const dpr = Math.min(2, devicePixelRatio || 1), W = box.clientWidth || innerWidth, H = box.clientHeight || innerHeight;
     if (box.width !== Math.round(W * dpr) || box.height !== Math.round(H * dpr)) { box.width = Math.round(W * dpr); box.height = Math.round(H * dpr); }
     c.setTransform(dpr, 0, 0, dpr, 0, 0); c.clearRect(0, 0, W, H);
     const hit = span(t, 0, .16), place = calm ? 1 : soft(span(t, .55, .95)), text = calm ? 1 : soft(span(t, .85, 1.2)), morph = calm ? +(t > 2) : back(span(t, 2, 2.5)), go = calm ? 0 : soft(span(t, 2.95, 3.35));

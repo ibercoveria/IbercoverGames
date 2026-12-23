@@ -58,11 +58,11 @@
       chosen = id;
     },
     resize() {
-      dpr = Math.min(2, globalThis.devicePixelRatio || 1); W = innerWidth; H = innerHeight; bg.width = Math.round(W * dpr); bg.height = Math.round(H * dpr);
+      dpr = Math.min(2, globalThis.devicePixelRatio || 1); W = bg.clientWidth || innerWidth; H = bg.clientHeight || innerHeight; bg.width = Math.round(W * dpr); bg.height = Math.round(H * dpr);
       for (const q of items) { q.cv.width = 0; }
     },
     draw(dt) {
-      if (!W) this.resize(); t += calm ? 0 : dt; backdrop();
+      if (!W || (bg.clientWidth && (bg.clientWidth !== W || bg.clientHeight !== H))) this.resize(); t += calm ? 0 : dt; backdrop();
       if (document.body.dataset.mode !== 'menu') return;
       for (const q of items) {
         if (!q.cv.width) { const w = q.cv.clientWidth || 180; q.cv.width = Math.round(w * dpr); q.cv.height = Math.round(w * 1.02 * dpr); }

@@ -251,7 +251,10 @@
     }
     requestAnimationFrame(frame);
   }
-  addEventListener('resize', () => { view.resize(); G.menu.resize(); });
+  addEventListener('resize', () => { view.resize(); G.menu.resize(); scrollTo(0, 0); });
+  // Sin zoom en iPhone: los gestos de Safari y cualquier movimiento con dos dedos. Los botones de la partida usan eventos pointer y no se enteran.
+  for (const type of ['gesturestart', 'gesturechange', 'dblclick']) document.addEventListener(type, e => e.preventDefault(), { passive: false });
+  document.addEventListener('touchmove', e => { if (e.cancelable && (e.touches.length > 1 || (e.scale ?? 1) !== 1)) e.preventDefault(); }, { passive: false });
   // Una versión nueva de la página recupera el mundo elegido; la partida empieza de nuevo.
   $('power-tip').hidden = G.config.boss === false;
   load(cfg.world); pressed('theme', null); setMode('menu');

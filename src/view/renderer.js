@@ -7,7 +7,7 @@
   G.createRenderer = function (canvas, L, { themeId, skinId, force = null }) {
     const c = canvas.getContext('2d');
     const calm = globalThis.matchMedia?.('(prefers-reduced-motion: reduce)').matches, tuneSafe = G.TUNING.hurtSafe;
-    let W = 0, H = 0, view = { w: 1280, h: 720, k: 1 }, skin = G.skins[skinId], zones = [], scenery = null, shown = [];
+    let W = 0, H = 0, cw = 0, ch = 0, view = { w: 1280, h: 720, k: 1 }, skin = G.skins[skinId], zones = [], scenery = null, shown = [];
     const cam = G.createCamera(L);
     let t = 0, parts = [], combo = 0, comboT = 0, iris = 0, shake = 0, here = 0, hero = 0, dawn = -1, fx = [], beams = [], dim = 0, last = { x: 0, y: 0 }, trail = null;
     const decorAt = [], springs = {}, bumps = {}, corpses = [], flags = L.checkpoints.map(() => 0), kits = new Map();
@@ -145,7 +145,7 @@
       setSkin(id) { skin = G.skins[id]; },
       force(id) { force = id; kits.clear(); parts = []; here = 0; zones = force ? [{ x0: 0, x1: L.width, id: force }] : L.zones.map(z => ({ x0: z.x0, x1: z.x1, id: z.themeId || themeId })); scenery = G.createBackdrop(zones, i => G.themes[zones[i + 1].id].morphFrom === zones[i].id, BLEND, calm); shown = []; kit(zones[0].id); dawn = L.boss && !force ? zones.findIndex((z, i) => z.x0 <= L.boss.x0 && z.x1 > L.boss.x0 && G.themes[zones[i + 1]?.id]?.morphFrom === z.id) : -1; },
       resize() {
-        const w = canvas.clientWidth || 1280, h = canvas.clientHeight || 720, dpr = Math.min(2, globalThis.devicePixelRatio || 1);
+        cw = canvas.clientWidth; ch = canvas.clientHeight; const w = canvas.clientWidth || 1280, h = canvas.clientHeight || 720, dpr = Math.min(2, globalThis.devicePixelRatio || 1);
         W = canvas.width = Math.round(w * dpr); H = canvas.height = Math.round(h * dpr);
         const k = Math.min(H / 720, W / 760); view = { w: W / k, h: H / k, k, px: dpr / k };
         for (const q of kits.values()) { q.layers.length = 0; q.air = null; }
@@ -181,6 +181,8 @@
       },
 
       draw(s, a, dt, tune, menu) {
+        // Al girar el móvil o volver a la aplicación, iOS cambia el tamaño sin avisar o avisa antes de tiempo: se mira en cada fotograma.
+        if (canvas.clientWidth && (canvas.clientWidth !== cw || canvas.clientHeight !== ch)) R.resize();
         t += dt; comboT -= dt; const p = s.player;
         const px = lerp(p.px, p.x, a) + p.w / 2, py = lerp(p.py, p.y, a) + p.h, max = tune.walkSpeed * T;
 
