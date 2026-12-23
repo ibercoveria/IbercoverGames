@@ -1,7 +1,7 @@
 /* Cuadro de pregunta. Llega plegado al centro (fly), se abre hacia los lados (open) y se recoge (close).
    Cada mundo tiene su aspecto: #quiz[data-look=nombre], elegido con quizLook en registerWorld. La ventana de puntos (#points) usa el mismo. */
 #quiz{--open:.48s;--close:.38s;--end:44px;position:fixed;left:50%;top:45%;transform:translate(-50%,-50%);width:min(640px,calc(100% - 64px));outline:0;color:var(--texto)}
-#quiz .sheet{display:grid;gap:13px;padding:30px 40px 28px;max-height:calc(100vh - 60px);overflow:auto;clip-path:inset(0 50%)}
+#quiz .sheet{display:grid;gap:13px;padding:30px 40px 28px;max-height:calc(100vh - 60px - var(--arriba));overflow:auto;clip-path:inset(0 50%)}
 #quiz .end{position:absolute;top:0;bottom:0;width:var(--end);pointer-events:none}
 #quiz .left{left:calc(50% - var(--end)*.5)}#quiz .right{right:calc(50% - var(--end)*.5)}
 /* El símbolo recogido vuela al centro; al llegar deja paso al cuadro. */
@@ -58,12 +58,12 @@ kbd{font:800 15px "Open Sauce One",sans-serif;flex:none;width:34px;height:30px;d
 
 @media(max-width:520px),(max-height:560px){#quiz[data-look=simbolo]{--end:48px}#quiz[data-look=simbolo] .end{top:-20px}}
 @media(max-width:520px){#quiz .sheet,[data-look=papiro] .sheet{padding:24px 30px;gap:10px}#options button{min-height:48px;font-size:16px;padding:6px 10px}}
-@media(max-height:560px){#quiz{top:50%;width:min(720px,calc(100% - 80px))}#quiz .sheet{padding-block:14px;gap:8px;max-height:calc(100vh - 40px)}#quiz h2{font-size:19px}#options{gap:6px}#options button{min-height:44px;padding-block:4px}}
+@media(max-height:560px){#quiz{top:50%;width:min(720px,calc(100% - 80px))}#quiz .sheet{padding-block:14px;gap:8px;max-height:calc(100vh - 40px - var(--arriba))}#quiz h2{font-size:19px}#options{gap:6px}#options button{min-height:44px;padding-block:4px}}
 @media(prefers-reduced-motion:reduce){#quiz :is(.sheet,.end){transition:none!important}#quiz #options button{animation:none!important;opacity:1}}
 
 /* Ventana de puntos (src/view/points.js): se abre hacia los lados, como la pregunta, y cada cosa brota con su dibujo del juego. */
-#points{color-scheme:light;--end:34px;--mas:#007a7a;--menos:#c8302a;position:fixed;left:50%;top:50%;transform:translate(-50%,-50%);width:min(680px,calc(100% - 56px));color:var(--texto,#1a1230)}
-#points .sheet{display:grid;gap:16px;max-height:calc(100vh - 48px);overflow:auto;padding:28px 44px 26px;animation:abre .5s cubic-bezier(.2,.8,.3,1)}
+#points{color-scheme:light;--end:34px;--mas:#007a7a;--menos:#c8302a;position:fixed;left:50%;top:calc(50% + var(--arriba)/2);transform:translate(-50%,-50%);width:min(680px,calc(100% - 56px));color:var(--texto,#1a1230)}
+#points .sheet{display:grid;gap:16px;max-height:calc(100vh - 48px - var(--arriba));overflow:auto;padding:28px 44px 26px;animation:abre .5s cubic-bezier(.2,.8,.3,1)}
 #points .end{position:absolute;top:0;bottom:0;width:var(--end)}#points .left{left:calc(var(--end)*-.5);animation:izquierda .5s cubic-bezier(.2,.8,.3,1)}#points .right{right:calc(var(--end)*-.5);animation:derecha .5s cubic-bezier(.2,.8,.3,1)}
 #points h2{font-size:clamp(20px,3vw,26px);line-height:1.2;text-align:center}
 #values{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:1fr 1fr;gap:12px 20px}
@@ -114,6 +114,6 @@ kbd{font:800 15px "Open Sauce One",sans-serif;flex:none;width:34px;height:30px;d
 [data-look=lienzo] #options [data-mark=no]{background:#c8302a;color:#fff;border-color:#7a1d14}[data-look=lienzo] [data-mark=no] kbd{background:#fff;color:#c8302a}
 #points[data-look=lienzo]{--mas:#1f6b45;--menos:#b3202f}#points[data-look=lienzo] .end{display:none}#points[data-look=lienzo] .big{background:#b3202f;color:#fff3dc}#points[data-look=lienzo] .big:hover{background:#d63244!important}
 @media(max-width:520px){:is(#quiz,#points)[data-look=lienzo]{--marco:20px;--talla:38px;width:calc(100% - 50px)}#quiz[data-look=lienzo] .sheet{padding:26px 20px 24px}}
-@media(max-height:560px){:is(#quiz,#points)[data-look=lienzo]{--marco:22px;--talla:42px}#quiz[data-look=lienzo] .sheet{padding-block:16px;max-height:calc(100vh - 92px)}#points[data-look=lienzo] .sheet{max-height:calc(100vh - 84px)}#quiz[data-look=lienzo]{top:50%}}
-@media(max-height:560px){#points[data-look=marca]{width:min(720px,calc(100% - 24px))}#points[data-look=marca] .sheet{padding:10px 16px 8px;gap:6px;max-height:calc(100vh - 12px)}#points[data-look=marca] h2{font-size:18px}#points[data-look=marca] #values{gap:6px}#points[data-look=marca] li{padding:3px 8px}#points[data-look=marca] .big{min-height:44px}}
-@media(max-height:560px){#points[data-look=lienzo]{width:min(720px,calc(100% - 60px))}#points[data-look=lienzo] .sheet{padding:12px 26px 10px;gap:5px;max-height:calc(100vh - 56px)}#points[data-look=lienzo] h2{font-size:18px}#points[data-look=lienzo] #values{gap:4px 10px}#points[data-look=lienzo] #values canvas{width:36px;height:36px}#points[data-look=lienzo] .big{min-height:44px;padding-block:6px}}
+@media(max-height:560px){:is(#quiz,#points)[data-look=lienzo]{--marco:22px;--talla:42px}#quiz[data-look=lienzo] .sheet{padding-block:16px;max-height:calc(100vh - 92px - var(--arriba))}#points[data-look=lienzo] .sheet{max-height:calc(100vh - 84px - var(--arriba))}#quiz[data-look=lienzo]{top:50%}}
+@media(max-height:560px){#points[data-look=marca]{width:min(720px,calc(100% - 24px))}#points[data-look=marca] .sheet{padding:10px 16px 8px;gap:6px;max-height:calc(100vh - 12px - var(--arriba))}#points[data-look=marca] h2{font-size:18px}#points[data-look=marca] #values{gap:6px}#points[data-look=marca] li{padding:3px 8px}#points[data-look=marca] .big{min-height:44px}}
+@media(max-height:560px){#points[data-look=lienzo]{width:min(720px,calc(100% - 60px))}#points[data-look=lienzo] .sheet{padding:12px 26px 10px;gap:5px;max-height:calc(100vh - 56px - var(--arriba))}#points[data-look=lienzo] h2{font-size:18px}#points[data-look=lienzo] #values{gap:4px 10px}#points[data-look=lienzo] #values canvas{width:36px;height:36px}#points[data-look=lienzo] .big{min-height:44px;padding-block:6px}}

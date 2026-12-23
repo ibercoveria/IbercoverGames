@@ -1,0 +1,41 @@
+/* Ficha de cada mundo (src/view/ficha.js). El soporte es el del cuadro de pregunta: marco dorado en Goya y papiro en Camões. */
+#meet{min-height:44px;padding:6px 18px;border:2px solid var(--cian);border-radius:22px;background:#0d0b1e99}
+#ficha{--end:34px;--tinta:#3b2415;--sello:#b3202f;--suave:#6b4a2c;position:fixed;inset:var(--arriba) 0 0;margin:auto;border:0;padding:0;background:none;color:var(--tinta);color-scheme:light;overflow:visible;width:min(860px,calc(100% - 56px));height:min(690px,calc(100% - 76px - var(--arriba)));max-width:none;max-height:none;outline:0}
+#ficha:not([open]){display:none}#ficha::backdrop{background:#0d0b1ee0}
+#ficha .sheet{position:absolute;inset:0;padding:0;display:grid;grid-template-rows:minmax(130px,1fr) minmax(0,auto);overflow:hidden}
+#ficha .stage{position:relative;overflow:hidden;background:#14122e;cursor:pointer}#ficha .stage canvas{position:absolute;display:block}
+#ficha .body{display:grid;grid-template-rows:auto minmax(0,1fr);min-height:0}
+#ficha .tabs{display:flex;border-bottom:2px solid color-mix(in srgb,var(--tinta) 28%,#0000);padding:0 max(8px,2%)}
+#ficha .tabs button{flex:1;min-height:48px;padding:4px 2px;border:0;border-radius:0;background:none;color:var(--suave);font-size:16px;white-space:nowrap;border-bottom:4px solid #0000;margin-bottom:-2px}#ficha .tabs [aria-selected=true]{color:var(--sello);border-color:var(--sello);font-weight:800}
+#ficha .text{overflow:auto;padding:16px 30px 18px;display:grid;gap:9px;align-content:start;font-size:17px;line-height:1.4}
+#ficha .text h2{text-align:start!important;font-size:clamp(23px,4vw,32px);line-height:1.1}
+#ficha .motto{font-size:18px;color:var(--sello);font-weight:600}
+#ficha dl{margin:4px 0 0;display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,250px),1fr));gap:0 26px}#ficha dl div{display:flex;gap:12px;padding:7px 0;border-top:1px solid color-mix(in srgb,var(--tinta) 24%,#0000);line-height:1.3}#ficha dt{flex:0 0 58px;color:var(--suave);font-size:15px;padding-top:1px}#ficha dd{margin:0;font-weight:600}
+#ficha .shut{position:absolute;z-index:5;right:8px;top:8px;width:46px;height:46px;padding:0 0 3px;border-radius:50%;border:2px solid #fff3dc;background:var(--sello);color:#fff3dc;font-size:29px;line-height:1}
+#ficha :focus-visible{outline-color:var(--tinta)}
+#ficha .by{display:flex;align-items:center;gap:10px;min-height:44px;color:inherit;text-decoration-color:var(--sello);text-underline-offset:4px}#ficha .by img{width:38px}
+/* Papiro */
+#ficha[data-look=papiro] .end{position:absolute;width:var(--end);top:-12px;bottom:-12px}#ficha[data-look=papiro] .left{left:-17px}#ficha[data-look=papiro] .right{right:-17px}
+#ficha[data-look=papiro] .text{font-family:Georgia,"Times New Roman",serif}#ficha[data-look=papiro] :is(h2,.motto){font-family:Georgia,"Times New Roman",serif;font-stretch:normal;font-style:italic;font-weight:700}#ficha[data-look=papiro] .shut{right:26px}
+#ficha[data-look=papiro] .sheet{padding:0 17px}
+/* Lienzo con marco barroco */
+#ficha[data-look=lienzo]{--marco:34px;--talla:65px;--tinta:#2b1a10}#ficha[data-look=lienzo] .end{display:none}
+#ficha[data-look=lienzo]::after{content:"";position:absolute;inset:calc(var(--marco)*-1);pointer-events:none;z-index:2;border:var(--talla) solid #0000;border-image:url(../assets/goya/marco.webp) 176/var(--talla) round;filter:drop-shadow(0 12px 16px #0008)}
+#ficha[data-look=lienzo]::before{content:"";position:absolute;z-index:3;pointer-events:none;left:50%;top:calc(var(--marco)*-1);width:calc(var(--talla)*3.3);aspect-ratio:620/230;transform:translate(-50%,-52%);background:url(../assets/goya/remate.webp) center/contain no-repeat}
+#ficha[data-look=lienzo] h2{font-family:"Open Sauce One",system-ui,sans-serif;font-stretch:normal;font-weight:800}
+@media(max-width:520px){#ficha{height:min(740px,calc(100% - 90px - var(--arriba)))}#ficha[data-look=lienzo]{--marco:20px;--talla:38px;width:calc(100% - 44px)}#ficha .text{padding:14px 20px 16px}#ficha .tabs button{font-size:15px}}
+/* Móvil tumbado: escena a la izquierda y texto a la derecha */
+@media(max-height:560px){#ficha{width:min(860px,calc(100% - 64px));height:calc(100% - 52px - var(--arriba))}#ficha[data-look=lienzo]{--marco:20px;--talla:38px}#ficha .sheet{grid-template:minmax(0,1fr)/43% minmax(0,1fr)}#ficha .tabs{padding-right:62px}#ficha .tabs button{min-height:46px;font-size:15px}#ficha .text{padding:10px 24px 12px;gap:6px;font-size:16px}#ficha .text h2{text-align:start!important;font-size:23px}#ficha .motto{font-size:16px}#ficha dl div{padding:4px 0}}
+/* Móvil pequeño en vertical: el botón de la ficha ocupa el sitio de la presentación */
+@media(max-width:520px) and (min-height:561px) and (max-height:800px){#menu:has(#meet:not([hidden])) #intro{display:none}}
+/* Menú con el móvil tumbado: el botón va al lado del de jugar */
+@media(max-height:560px){#menu:has(#meet:not([hidden])) :is(#play,#meet){grid-row:4;grid-column:2;align-self:center}#menu:has(#meet:not([hidden])) #play{translate:-74px}#meet{translate:62px;padding:4px 16px}#menu:has(#meet:not([hidden])) .tiles{grid-row:5;grid-column:2}}
+/* Vídeo del espectáculo: cuadrado y en bucle en la ficha; entero, sobre toda la pantalla, al tocarlo */
+#ficha .reel{position:absolute;inset:0;padding:0;border:0;border-radius:0;background:#07060f}#ficha .reel video{width:100%;height:100%;object-fit:cover;display:block;pointer-events:none}#ficha .reel:focus-visible{outline-offset:-5px;outline-color:#fff}
+#ficha .reel svg{position:absolute;right:12px;bottom:12px;width:42px;border-radius:50%;background:#0d0b1ec9;fill:#fff}
+#ficha .film{position:fixed;inset:0;z-index:6;background:#07060f;display:grid;place-items:center}#ficha .film video{position:absolute;inset:0;width:100%;height:100%;object-fit:contain}#ficha .film p{position:relative;padding:24px;color:#fff;text-align:center}#ficha .film p[hidden]{display:none}
+#ficha .film+.shut{position:fixed;z-index:7;top:calc(12px + var(--arriba));right:calc(12px + env(safe-area-inset-right,0px))}
+/* Ordenador y tableta: la escena o el vídeo, en cuadrado, al lado del texto */
+@media(min-width:760px) and (min-height:561px){#ficha{width:min(960px,calc(100% - 100px));height:460px}#ficha .sheet{grid-template:minmax(0,1fr)/460px minmax(0,1fr)}#ficha .tabs{padding-right:64px}}
+/* Móvil en vertical: el vídeo es un cuadrado del ancho de la ficha */
+@media(max-width:759px) and (min-height:561px){#ficha{--lado:calc(100vw - 44px)}#ficha[data-look=papiro]{--lado:calc(100vw - 90px)}#ficha[data-tab=proyecto] .sheet{grid-template-rows:minmax(0,min(var(--lado),54%)) minmax(0,1fr)}}

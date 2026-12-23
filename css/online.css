@@ -19,7 +19,7 @@ dialog .version{font-size:14px;color:#ffffffd0}dialog ol{margin:0;padding-left:1
 #play:disabled{opacity:.35}#play:disabled .back{animation:none}
 #opened{display:flex;flex-wrap:wrap;gap:8px;align-items:center;justify-content:center}#opened button{background:var(--cian);color:var(--noche);border-color:var(--cian)}
 /* Esquinas del menú: tu nick y la rueda, igual que la de la partida */
-#menu>:is(#me,#gear2){position:absolute;top:calc(10px + env(safe-area-inset-top,0px))}
+#menu>:is(#me,#gear2){position:absolute;top:calc(10px + var(--arriba))}
 #me{left:calc(12px + env(safe-area-inset-left,0px));max-width:min(12em,36vw);display:flex;align-items:center;gap:7px;padding:4px 8px 4px 0;border:0;background:none;font-size:15px}#me .hex{flex:none;width:34px}#me span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 #gear2{right:calc(14px + env(safe-area-inset-right,0px));width:46px;height:46px;padding:9px;border-radius:50%;background:#0d0b1ed9}#gear2:hover{background:#38315e}#gear2 svg{display:block;width:100%;fill:none;stroke:currentColor}
 /* Pantallas bajas de ordenador: que los accesos quepan sin desplazarse */

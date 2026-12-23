@@ -108,11 +108,17 @@
   const paint = () => { name.textContent = O.ready ? O.nick : 'Elegir nick'; G.refresh(); }; O.onChange(paint); paint();
   new MutationObserver(ask).observe(document.body, { attributes: true, attributeFilter: ['class', 'data-mode'] }); O.sync().then(ask); ask();
 
-  // --- Sin conexión y versiones nuevas: se cargan solas, pero nunca en mitad de una partida.
+  // --- Sin conexión y versiones nuevas: se cargan solas, pero nunca en mitad de una partida ni con una ventana abierta.
+  // Se busca una versión nueva al abrir, al volver a la aplicación, al recuperar la conexión, al volver al menú y cada pocos minutos.
   if ('serviceWorker' in navigator && isSecureContext) {
-    const had = !!navigator.serviceWorker.controller; let fresh = false;
-    const reload = () => { if (fresh && document.body.dataset.mode === 'menu' && !document.querySelector('dialog[open]')) { fresh = false; location.reload(); } };
-    navigator.serviceWorker.addEventListener('controllerchange', () => { fresh = had; reload(); }); new MutationObserver(reload).observe(document.body, { attributes: true, attributeFilter: ['data-mode'] });
-    navigator.serviceWorker.register('sw.js', { updateViaCache: 'none' }).then(r => { document.addEventListener('visibilitychange', () => { if (!document.hidden) r.update().catch(() => {}); }); }).catch(() => { /* se juega igual, con conexión */ });
+    const had = !!navigator.serviceWorker.controller; let fresh = false, reg = null, last = Date.now();
+    const free = () => document.body.dataset.mode === 'menu' && !document.querySelector('dialog[open]');
+    const reload = () => { if (!fresh || !free()) return; fresh = false; try { sessionStorage.renovada = 1; } catch { /* se repite la entrada */ } location.reload(); };
+    const look = (wait = 0) => { reload(); if (reg && !document.hidden && Date.now() - last >= wait) { last = Date.now(); reg.update().catch(() => {}); } };
+    navigator.serviceWorker.addEventListener('controllerchange', () => { fresh = had; reload(); });
+    new MutationObserver(() => { if (document.body.dataset.mode === 'menu') look(30000); }).observe(document.body, { attributes: true, attributeFilter: ['data-mode'] });
+    document.addEventListener('close', () => setTimeout(reload), true); // al cerrar una ventana <dialog>, que no cambia data-mode
+    document.addEventListener('visibilitychange', () => look()); addEventListener('pageshow', e => { if (e.persisted) look(); }); addEventListener('online', () => look()); setInterval(() => look(120000), 60000);
+    navigator.serviceWorker.register('sw.js', { updateViaCache: 'none' }).then(r => { reg = r; }).catch(() => { /* se juega igual, con conexión */ });
   }
 })(globalThis.G ??= {});

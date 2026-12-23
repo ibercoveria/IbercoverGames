@@ -86,6 +86,7 @@
     t += Math.min(.05, (now - last) / 1000 || 0); last = now; if (t >= END) { document.body.classList.remove('arriving'); return finish(); }
     draw(); requestAnimationFrame(frame);
   }
+  try { if (sessionStorage.renovada) { sessionStorage.removeItem('renovada'); finish(); return; } } catch { /* sin almacenamiento */ } // recarga para estrenar versión: la entrada ya se ha visto
   addEventListener('pointerdown', skip, true); addEventListener('keydown', skip, true);
   const begin = () => requestAnimationFrame(frame); // con el logo ya descargado; si tarda, empieza igual
   Promise.race([logo.decode?.().catch(() => {}), new Promise(r => setTimeout(r, 1200))]).then(begin);
