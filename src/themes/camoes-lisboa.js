@@ -22,7 +22,7 @@
         for (const [x, W, H] of [[100, 460, 190], [800, 520, 170], [1450, 480, 210]]) K.wrap(c, w, x, () => D.ellipse(c, 0, h, W, H, '#c3dfae'));
       } },
       { parallax: .09, shift: 14, fill: '#5fa9cf', paint(c, w, h, rnd) {
-        K.wrap(c, w, 420, () => { c.translate(0, h - 318); K.castle(c, .62, '#f3dcae', '#d3b17c'); }); K.wrap(c, w, 1260, () => { c.translate(0, h - 268); K.cathedral(c, .55, '#f3dcae', '#d3b17c', '#c97a4c'); });
+        K.wrap(c, w, 420, () => { c.translate(0, h - 318); K.castle(c, .62, '#f3dcae', '#d3b17c', false); }); K.wrap(c, w, 1260, () => { c.translate(0, h - 268); K.cathedral(c, .55, '#f3dcae', '#d3b17c', '#c97a4c'); });
         const wall = ['#fff3dc', '#f6dcb4', '#cfd9a4'], roof = ['#e8794c', '#d5633a']; stacks.length = 0;
         for (const [x, W, H] of [[420, 430, 330], [1260, 470, 280], [840, 300, 180], [1700, 260, 190], [-100, 260, 190]]) { c.save(); city(c, w, h, D.rng(x + 9), x, W, H, wall, roof); c.restore(); }
         c.fillStyle = '#d9b98a'; c.fillRect(0, h - 78, w, 30); for (let x = 0; x < w; x += 36) D.round(c, x + 8, h - 72, 20, 26, [10, 10, 0, 0], '#a9764c'); // muelle con arcos
@@ -55,7 +55,7 @@
     layers: [
       { parallax: .05, fill: '#c3dfae', paint(c, w, h) {
         for (const [x, W, H] of [[250, 520, 250], [1150, 600, 220], [1700, 400, 180]]) K.wrap(c, w, x, () => D.ellipse(c, 0, h, W, H, '#b9d9a0'));
-        K.wrap(c, w, 520, () => { c.translate(0, h - 226); K.castle(c, .6, '#f3dcae', '#d3b17c'); });
+        K.wrap(c, w, 520, () => { c.translate(0, h - 226); K.castle(c, .6, '#f3dcae', '#d3b17c', false); });
       } },
       { parallax: .14, fill: '#e2b98c', paint(c, w, h, rnd) { for (let i = 0; i < 19; i++) { const x = i * w / 19, H = 150 + rnd() * 80, seed = rnd() * 1e9 | 0, col = [['#fdeccb', '#ecd0a4'], ['#fadcc0', '#e9ba9b'], ['#f8efdc', '#e2d2b6']][i % 3]; K.wrap(c, w, x, () => K.house(c, 88, H, col[0], col[1], '#df8a62', h, D.rng(seed))); } } },
       { parallax: .3, fill: '#d9aa6c', floor: K.cobbles(7, ['#cb9a5c', '#dcb079', '#e6c08c', '#d1a269', '#f0d2a4']), paint(c, w, h) { // soportales

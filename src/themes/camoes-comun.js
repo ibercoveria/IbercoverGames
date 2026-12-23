@@ -52,13 +52,13 @@
       if (rnd() < .4) { D.round(c, x - 7, yy + 34, 38, 9, 3, '#b9502c'); for (const k of [0, 9, 18, 26]) D.circle(c, x + k, yy + 32, 6, k % 2 ? '#ff6f7d' : '#4caf5a'); }
     }
   };
-  K.castle = (c, s, a, b) => {
+  K.castle = (c, s, a, b, flag = true) => { // flag: false deja solo el asta, para los castillos cuya bandera ondea aparte
     c.save(); c.scale(s, s);
     for (const [x, w, H] of [[-190, 380, 70], [-190, 62, 128], [-72, 74, 108], [44, 58, 142], [140, 52, 104]]) {
       D.round(c, x, -H, w, H + 30, 2, a); D.round(c, x + w - 12, -H, 12, H + 30, 2, b);
       for (let k = x; k < x + w - 8; k += 21) D.round(c, k, -H - 13, 13, 17, 2, a);
     }
-    K.limb(c, [[73, -150], [73, -208]], 6, 2.5, b); K.shape(c, [[75, -204], [118, -194], [75, -180]], '#e2574c'); c.restore();
+    K.limb(c, [[73, -150], [73, -208]], 6, 2.5, b); if (flag) K.shape(c, [[75, -204], [118, -194], [75, -180]], '#e2574c'); c.restore();
   };
   // Catedral de dos torres. Origen en la base.
   K.cathedral = (c, s, a, b, roof) => { c.save(); c.scale(s, s); D.round(c, -74, -150, 148, 170, 4, a); K.shape(c, [[-60, -150], [0, -190], [60, -150]], b);

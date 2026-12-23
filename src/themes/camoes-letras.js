@@ -131,7 +131,7 @@
         const ink = '#92703f', soft = '#cbae78', pale = '#e0cb9c';
         for (const [x, r] of [[330, 58], [1230, 58]]) K.wrap(c, w, x, () => { D.circle(c, 0, 330, r, '#f3e4bc'); c.strokeStyle = '#a5803f'; c.lineWidth = 4; c.stroke(); for (let i = 0; i < 20; i++) { const a = i * D.TAU / 20; K.limb(c, [[Math.cos(a) * (r + 12), 330 + Math.sin(a) * (r + 12)], [Math.cos(a) * (r + (i % 2 ? 32 : 42)), 330 + Math.sin(a) * (r + (i % 2 ? 32 : 42))]], 10, 1, '#c4a266'); } });
         for (const [x, W, H] of [[700, 420, 270], [1560, 400, 230], [200, 380, 170]]) K.wrap(c, w, x, () => { D.ellipse(c, 0, h, W, H); c.fillStyle = pale; c.fill(); hatch(c, -W, h - H, W * 2, H, 16, soft, 3); D.ellipse(c, 0, h, W, H); c.strokeStyle = ink; c.lineWidth = 4; c.stroke(); });
-        K.wrap(c, w, 700, () => { c.translate(0, h - 262); K.castle(c, .62, '#efe0bb', ink); }); K.wrap(c, w, 1560, () => { c.translate(0, h - 216); K.cathedral(c, .5, '#efe0bb', ink, ink); });
+        K.wrap(c, w, 700, () => { c.translate(0, h - 262); K.castle(c, .62, '#efe0bb', ink, false); }); K.wrap(c, w, 1560, () => { c.translate(0, h - 216); K.cathedral(c, .5, '#efe0bb', ink, ink); });
         for (let x = 0; x < w; x += 58) { const H = 60 + (x * 7 % 50); D.round(c, x, h - H, 48, H + 6, 2, '#efe0bb'); c.strokeStyle = ink; c.lineWidth = 3; c.stroke(); K.shape(c, [[x - 5, h - H], [x + 12, h - H - 20], [x + 36, h - H - 20], [x + 53, h - H]], ink); D.round(c, x + 12, h - H + 14, 8, 12, 2, ink); D.round(c, x + 28, h - H + 14, 8, 12, 2, ink); }
       } },
       { parallax: .1, shift: 1362, fill: '#c9ab72', paint(c, w, h) {

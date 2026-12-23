@@ -136,6 +136,9 @@
     }));
   });
 
+  // Lo que está sujeto a un edificio (banderas, relojes, pendones, ropa, el gato) se va con él, igual que ha estado: no se desvanece antes.
+  for (const [id, i] of [['lisboa', 1], ['plaza', 0], ['plaza', 2], ['rua', 2], ['fuego', 2], ['poemas', 0]]) layer(id, i, { stay: true });
+
   // --- Niebla entre el fondo y el plano de juego: el aire de cada escena, claro de día y de un tono medio de su gama de noche
   for (const [id, color, alpha] of [
     ['lisboa', '232,244,250', .36], ['plaza', '255,240,212', .44], ['rua', '255,226,178', .44], ['seco', '240,226,200', .44], ['paraiso', '232,250,226', .44], ['rio', '255,236,196', .4],
