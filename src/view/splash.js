@@ -3,6 +3,7 @@
 // El logo acaba justo encima del logo del menú, que aparece debajo. Un toque o una tecla la salta.
 (function (G) {
   const box = document.getElementById('splash'), logo = document.querySelector('#menu .logo'); if (!box) return;
+  const over = document.createElement('canvas'), clip = document.createElement('canvas'), o = over.getContext('2d'), inner = clip.getContext('2d'); // para la zona donde se mezclan los dos colores
   const c = box.getContext('2d'), calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
   // Vértices en el mismo orden: [rayo, en unidades del icono; símbolo, en las de assets/simbolo.svg]
   const PARTS = [
@@ -59,15 +60,22 @@
     }
     const hs = IMG.sym / HEX_W * k, hx = x + IMG.x * k - .3 * hs, hy = y - 3.4 * hs; // símbolo dentro del logo
     const bs = Math.min(W * .8, H * .72, 560) / 1347, jolt = t < .7 && !calm ? (1 - hit) * 1 + .05 * Math.sin(t * 70) * (1 - span(t, .2, .6)) : 0, pop = 1 + .12 * Math.sin(span(t, .16, .4) * Math.PI);
-    for (const p of PARTS) {
-      if (!p.side && hit < 1 && !calm) continue; // la pieza clara nace cuando se juntan las otras dos
-      c.beginPath();
+    const shape = (g, p) => { // una pieza, a medio camino entre el rayo y el símbolo
+      g.beginPath();
       p.bolt.forEach(([bx, by], i) => {
         const px = mix(W / 2 + (bx - 1019) * bs * pop + p.side * jolt * W * .5, x + (IMG.w / 2 + (bx - 1019) * .225) * k, place), py = mix(H / 2 + (by - 1025) * bs * pop + p.side * jolt * H * .9, y + (122 + (by - 1025) * .225) * k, place);
-        c.lineTo(mix(px, hx + p.hex[i][0] * hs, morph), mix(py, hy + p.hex[i][1] * hs, morph));
+        g.lineTo(mix(px, hx + p.hex[i][0] * hs, morph), mix(py, hy + p.hex[i][1] * hs, morph));
       });
-      c.closePath(); const m = Math.max(0, Math.min(1, morph)); c.fillStyle = c.strokeStyle = `rgb(${p.from.map((v, i) => Math.round(mix(v, p.to[i], m)))})`;
-      c.fill(); if (m) { c.lineJoin = 'round'; c.lineWidth = 3.4 * hs * m; c.stroke(); }
+      g.closePath(); const m = Math.max(0, Math.min(1, morph)); g.fillStyle = g.strokeStyle = `rgb(${p.from.map((v, i) => Math.round(mix(v, p.to[i], m)))})`;
+      g.fill(); if (m) { g.lineJoin = 'round'; g.lineWidth = 3.4 * hs * m; g.stroke(); }
+    };
+    const [cyan, red, both] = PARTS; shape(c, cyan); shape(c, red);
+    if (!morph || morph === 1) { if (hit === 1 || calm) shape(c, both); } // la pieza clara nace cuando se juntan las otras dos
+    else { // mientras cambia de forma, y en el rebote, es justo la zona común de las otras dos: así no asoma ni deja huecos
+      const m = 60 * k, ox = x - m, oy = y - m; over.width = Math.ceil((w + 2 * m) * dpr); over.height = Math.ceil((IMG.name[0] * k + 2 * m) * dpr);
+      o.setTransform(dpr, 0, 0, dpr, -ox * dpr, -oy * dpr); shape(o, cyan); o.globalCompositeOperation = 'source-in'; clip.width = over.width; clip.height = over.height; inner.setTransform(dpr, 0, 0, dpr, -ox * dpr, -oy * dpr); shape(inner, { ...red, from: both.from, to: both.to });
+      o.setTransform(1, 0, 0, 1, 0, 0); o.drawImage(clip, 0, 0); c.drawImage(over, ox, oy, over.width / dpr, over.height / dpr);
+      const elbow = 1 - span(morph, 0, .3); if (elbow) { c.globalAlpha = elbow; shape(c, both); c.globalAlpha = 1; } // los codos del rayo, que sí la rebasan, se despiden poco a poco
     }
     const flash = calm ? 0 : (t > .14 ? .4 * (1 - span(t, .14, .42)) : 0); if (flash) { c.fillStyle = `rgba(255,238,240,${flash})`; c.fillRect(0, 0, W, H); }
     document.body.classList.toggle('arriving', t > 3.15);
