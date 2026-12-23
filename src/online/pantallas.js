@@ -85,7 +85,7 @@
   const give = line('i-key', 'Código de administrador', 'Da acceso a otra persona a todos los mundos.', () => { settings.close(); newCode.textContent = invSay.textContent = ''; newCode.hidden = using.hidden = true; make.textContent = 'Crear código'; make.className = 'big'; invite.showModal(); });
   const keys = () => { give.hidden = !O.admin; key2.box.hidden = !O.ready || O.admin; }; O.onChange(keys);
   const mineLine = line('i-user', 'Tu nick', ' ', () => { settings.close(); openAccount(); });
-  const settings = dialog('settings', 'Ajustes', mirror('mute', 'i-sound', 'Sonido'), mirror('full', 'i-full', 'Pantalla completa'), mineLine, give, key2.box, key2Say, el('p', { className: 'version', textContent: `Ibercover Challenge · Versión ${G.VERSION}` }), button('Volver', () => settings.close(), 'big'));
+  const settings = dialog('settings', 'Ajustes', mirror('mute', 'i-sound', 'Sonido'), mirror('full', 'i-full', 'Pantalla completa'), mirror('mist', 'i-mist', 'Degradado del fondo'), mineLine, give, key2.box, key2Say, el('p', { className: 'version', textContent: `Ibercover Challenge · Versión ${G.VERSION}` }), button('Volver', () => settings.close(), 'big'));
   const gear = el('button', { type: 'button', id: 'gear2' }, $('gear').firstElementChild.cloneNode(true)); gear.setAttribute('aria-label', 'Ajustes'); gear.onclick = () => { mineLine.querySelector('small').textContent = O.nick || 'Sin elegir'; key2Say.textContent = ''; keys(); settings.showModal(); };
 
   // --- Menú

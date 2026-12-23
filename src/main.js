@@ -3,7 +3,7 @@
   const $ = id => document.getElementById(id), DT = 1 / 120, KEY = 'plataformas-ajustes-2';
   const el = (tag, props = {}, ...kids) => { const e = Object.assign(document.createElement(tag), props); e.append(...kids); return e; };
   let saved = {}; try { saved = JSON.parse(localStorage.getItem(KEY)) || {}; } catch { /* sin almacenamiento */ }
-  const cfg = { world: G.worlds[saved.world] ? saved.world : G.config.worldId, name: String(saved.name || ''), seen: Array.isArray(saved.seen) ? saved.seen : [], full: typeof saved.full === 'boolean' ? saved.full : undefined, points: saved.points === true }; // points: ya no hace falta enseñar la ventana de puntos al empezar
+  const cfg = { world: G.worlds[saved.world] ? saved.world : G.config.worldId, name: String(saved.name || ''), seen: Array.isArray(saved.seen) ? saved.seen : [], full: typeof saved.full === 'boolean' ? saved.full : undefined, points: saved.points === true, mist: saved.mist !== false }; // points: ya no hace falta enseñar la ventana de puntos al empezar
   const tune = G.TUNING;
   const save = () => { try { localStorage.setItem(KEY, JSON.stringify(cfg)); } catch { /* sin almacenamiento */ } };
 
@@ -15,11 +15,12 @@
   const setMode = m => { if (m !== 'play') { fingers.clear(); press(); } mode = document.body.dataset.mode = m; $('gear').setAttribute('aria-expanded', m === 'pause'); G.input.active = m === 'play'; G.input.clear(); };
 
   const open = id => !G.online || G.online.open(id), lab = () => !!world.sandbox && (!G.online || G.online.admin); // en la versión pública, solo los administradores ven las herramientas
+  const chief = () => !G.online || G.online.admin, haze = () => { view.mist = !chief() || cfg.mist; $('mist').hidden = !chief(); $('mist').textContent = `Degradado del fondo: ${cfg.mist ? 'sí' : 'no'}`; }; // solo un administrador puede quitarla, y solo en su aparato
   function load(id) {
     world = G.worlds[id]; cfg.world = id; level = G.buildLevel(G.levels[world.levelId]); state = G.createState(level);
     const box = world.sandbox; if (!box) { look = { theme: null, skin: null }; $('boxes').setAttribute('aria-pressed', false); } // solo el mundo de prueba deja elegir
     $('lab').hidden = !lab(); $('play').disabled = !open(id); $('quiz').dataset.look = world.quizLook || 'simbolo';
-    view = G.createRenderer($('game'), level, { themeId: world.themeId, skinId: look.skin || world.skinId, force: look.theme }); view.debug = $('boxes').getAttribute('aria-pressed') === 'true';
+    view = G.createRenderer($('game'), level, { themeId: world.themeId, skinId: look.skin || world.skinId, force: look.theme }); view.debug = $('boxes').getAttribute('aria-pressed') === 'true'; haze();
     $('intro').textContent = open(id) ? world.intro || '' : `Supera «${G.worlds[G.online.before(id)].name}» para abrir este mundo.`; G.menu.select(id); pressed('theme', look.theme); pressed('skin', look.skin || world.skinId); gemIcon(); $('gems').setAttribute('aria-label', world.gems || 'Gemas'); save();
   }
 
@@ -155,7 +156,7 @@
   const pause = on => { if (mode !== (on ? 'play' : 'pause')) return; setMode(on ? 'pause' : 'play'); if (on) $('resume').focus({ preventScroll: true }); else document.activeElement?.blur(); };
   $('play').onclick = begin; $('again').onclick = $('restart').onclick = $('replay').onclick = play; $('exit').onclick = $('back').onclick = menu; $('ranks').onclick = () => board(world.id); $('how').onclick = () => { setMode('help'); $('ready').focus({ preventScroll: true }); }; $('ready').onclick = menu;
   $('skip').onclick = () => board(world.id);
-  $('mute').onclick = mute; $('boxes').onclick = boxes; $('gear').onclick = () => pause(mode === 'play'); $('resume').onclick = $('game').onclick = () => pause(false);
+  $('mute').onclick = mute; $('mist').onclick = () => { cfg.mist = !cfg.mist; save(); haze(); }; $('boxes').onclick = boxes; $('gear').onclick = () => pause(mode === 'play'); $('resume').onclick = $('game').onclick = () => pause(false);
   document.addEventListener('click', e => { const b = e.target.closest('button'); if (b && e.detail && mode === 'play') b.blur(); }); // el espacio vuelve a ser correr
   $('name').addEventListener('keydown', e => { if (e.repeat && e.code === 'Space') e.preventDefault(); }); // si se llega a la meta corriendo, no llena el nombre de espacios
   addEventListener('keydown', e => {
