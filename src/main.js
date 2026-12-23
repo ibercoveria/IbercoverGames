@@ -48,15 +48,15 @@
   const menu = () => { rec = null; G.audio.quiet(); state = G.createState(level); view.resetCamera(); acc = 0; setMode('menu'); $('play').focus({ preventScroll: true }); };
 
   // --- Preguntas. Al recoger lo que suelta la caja, el tiempo se frena, el objeto vuela al centro y el cuadro se abre desde él.
-  const calm = matchMedia('(prefers-reduced-motion: reduce)').matches, SLOW = .5, FLY = calm ? 0 : 420, OPEN = calm ? 0 : 480, CLOSE = calm ? 0 : 380;
+  const calm = matchMedia('(prefers-reduced-motion: reduce)').matches, SLOW = .5, FLY = calm ? 0 : 420, OPEN = calm ? {} : { lienzo: 860, otro: 480 }, /* lo que tarda en abrirse cada cuadro, como en preguntas.css */ CLOSE = calm ? 0 : 380;
   const later = (ms, fn) => { const s = state; setTimeout(() => { if (s === state && mode === 'quiz') fn(); }, ms); }; // no actúa si entretanto se reinició
-  // Se lee la pregunta, asoman las respuestas y empieza a correr el tiempo. Si fallas, se ve cuál era la buena.
-  let left = 0, answer = null; // left: segundos que quedan; answer: función mientras se puede responder
+  // La pregunta y las respuestas se ven en cuanto se abre el cuadro y ya se puede contestar; el tiempo empieza a correr un poco después, cuando ha dado lugar a leerla. Si fallas, se ve cuál era la buena.
+  let left = 0, answer = null, ticking = false; // left: segundos que quedan; answer: función mientras se puede responder; ticking: ya corre el tiempo
   function ask(e) {
     const q = deck.next(), at = view.toScreen(e.x, e.y), box = $('quiz');
     slow = SLOW; view.dim = 1; box.dataset.step = 'fly'; box.dataset.result = ''; setMode('quiz');
     const P = view.theme.palette; box.style.setProperty('--cap', P.cap); box.style.setProperty('--cap2', P.capShade);
-    $('q').textContent = q.q; $('verdict').textContent = ''; left = G.config.answerTime; $('time-left').style.transform = '';
+    $('q').textContent = q.q; $('verdict').textContent = ''; ticking = false; left = G.config.answerTime; $('time-left').style.transform = '';
     const pick = (o, b) => {
       if (!answer) return; answer = null;
       box.dataset.result = o?.ok ? 'ok' : o ? 'no' : 'late'; if (b) b.dataset.mark = o.ok ? 'ok' : 'no';
@@ -69,13 +69,14 @@
     $('options').replaceChildren(...q.options.map((o, i) => { const b = el('button', { type: 'button' }, el('kbd', { textContent: i + 1 }), el('span', { textContent: o.text })); b.style.setProperty('--i', i); b.onclick = () => pick(o, b); return b; }));
     const r = box.getBoundingClientRect(); // el símbolo sale de donde estaba en el mundo
     box.animate([{ transform: `translate(calc(-50% + ${at.x - r.left - r.width / 2}px), calc(-50% + ${at.y - r.top - r.height / 2}px)) scale(.3)` }, { transform: 'translate(-50%, -50%) scale(1)' }], { duration: FLY, easing: 'cubic-bezier(.3,0,.2,1)' });
-    const read = Math.max(700, q.q.length * 28); // un momento para leer la pregunta, según lo larga que sea
+    const wide = OPEN[world.quizLook] ?? OPEN.otro ?? 0, read = Math.max(700, q.q.length * 28); // un margen para leer la pregunta, según lo larga que sea
     later(FLY, () => { box.dataset.step = 'open'; box.focus({ preventScroll: true }); G.audio.play(view.theme.sounds.unfold); });
-    later(FLY + OPEN + read, () => { box.dataset.step = 'answer'; });
-    later(FLY + OPEN + read + 350, () => { answer = pick; });
+    later(FLY + wide * .65, () => { box.dataset.step = 'answer'; });
+    later(FLY + wide + 150, () => { answer = pick; });
+    later(FLY + wide + 150 + read, () => { ticking = true; });
   }
   function countdown(dt) {
-    if (!answer) return; const before = Math.ceil(left); left -= dt; $('time-left').style.transform = `scaleX(${Math.max(0, left / G.config.answerTime)})`;
+    if (!answer || !ticking) return; const before = Math.ceil(left); left -= dt; $('time-left').style.transform = `scaleX(${Math.max(0, left / G.config.answerTime)})`;
     if (left <= 0) answer(null); else if (left < 3 && Math.ceil(left) < before) G.audio.play(view.theme.sounds.tick);
   }
   // El cuadro se recoge; si has acertado, la energía va del centro al personaje y entonces crece.

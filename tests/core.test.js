@@ -130,13 +130,25 @@ test('fallar la pregunta no hace crecer y gasta la caja', () => {
 test('el símbolo siempre baja del bloque: llega al suelo o se pierde por un precipicio', () => {
   for (const w of Object.values(G.worlds)) {
     const L = G.buildLevel(G.levels[w.levelId]);
-    L.blocks.forEach((b, i) => {
+    L.blocks.forEach((b, i) => { for (const dir of [-1, 1]) {
       if (b.type !== 'question') return; const s = G.createState(L), p = s.player; let down = false;
-      p.x = p.px = b.x - 20; p.y = p.py = (b.r + 1) * T + 4; p.vy = -600; p.grounded = false; G.step(L, s, { x: 0, jump: true }, DT, tune); assert.equal(s.items.length, 1);
+      p.x = p.px = b.x - 20; p.y = p.py = (b.r + 1) * T + 4; p.vy = -600; p.grounded = false; G.step(L, s, { x: 0, jump: true }, DT, tune); assert.equal(s.items.length, 1); s.items[0].dir = dir;
       p.x = L.start.x; p.y = L.start.y - p.h; p.vy = 0; s.checkpoint = -1;
       run(L, s, 5, () => { p.x = L.start.x; p.safe = 9; const it = s.items[0]; if (!it || it.y > b.y + T) down = true; return idle; });
       assert.ok(down, `${w.id}: el de la columna ${b.c} no baja del bloque`);
-    });
+    } });
+  }
+});
+test('el símbolo sale unas veces hacia cada lado, deja tiempo para cogerlo y repite el mismo lado en el mismo instante', () => {
+  const side = (L, i, wait) => {
+    const b = L.blocks[i], s = G.createState(L), p = s.player; s.enemies = []; run(L, s, wait, () => { p.safe = 9; return idle; });
+    p.x = p.px = b.x - 20; p.y = p.py = (b.r + 1) * T + 4; p.vy = -600; p.grounded = false; G.step(L, s, { x: 0, jump: true }, DT, tune); const dir = s.items[0].dir; let t = 0;
+    for (; t < 4 && s.items.length; t += DT) { p.y = p.py = -2000; p.vy = 0; p.safe = 9; G.step(L, s, idle, DT, tune); } return [dir, t]; // el protagonista, lejos: que no lo coja
+  };
+  for (const w of Object.values(G.worlds)) {
+    const L = G.buildLevel(G.levels[w.levelId]), asks = L.blocks.flatMap((b, i) => b.type === 'question' ? [i] : []); let both = 0;
+    for (const i of asks) { const all = Array.from({ length: 12 }, (_, k) => side(L, i, k * .13)); assert.ok(all.every(([, t]) => t > 2.7), `${w.id} ${L.blocks[i].c}: ${all}`); if (new Set(all.map(([d]) => d)).size === 2) both++; }
+    assert.ok(both >= asks.length / 2, `${w.id}: ${both} de ${asks.length} salen a los dos lados`); assert.deepEqual(side(L, asks[0], .5), side(L, asks[0], .5));
   }
 });
 test('si el grande queda encajado en un paso bajo, puede salir andando a los dos lados', () => {

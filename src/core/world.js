@@ -105,12 +105,15 @@
 
   // El símbolo que suelta una caja: asoma despacio y echa a andar. Cae, rebota en las paredes y se pierde si cae a un hueco.
   const PARTY = G.PARTY = { beat: .42, hops: 7, time: 3.9 }; // celebración: segundos por golpe, saltos y duración total
-  const RISE = .9, ITEM = 44; G.CARRY = 34; // altura sobre la cabeza a la que acompaña el símbolo
+  const RISE = .9, ITEM = 44, CATCH = 2.9; G.CARRY = 34; // altura sobre la cabeza a la que acompaña el símbolo
+  G.coin = (a, b) => { let h = Math.imul(a + 1, 0x9e3779b1) ^ Math.imul(b + 1, 0x85ebca6b); h = Math.imul(h ^ h >>> 15, 0x2c1b3c6d); h ^= h >>> 13; return h & 1 ? 1 : -1; }; // cara o cruz a partir de dos números enteros
   function sprout(L, s, i, tune) {
     const b = L.blocks[i], make = dir => ({ block: i, t: 0, w: ITEM, h: ITEM, x: b.x - ITEM / 2, y: b.y - ITEM / 2, px: b.x - ITEM / 2, py: b.y - ITEM / 2, dir, vy: 0, grounded: false });
-    // Sale hacia el lado por el que tarda más de 5 s en caerse, mejor a la derecha. Si no hay ninguno, a la derecha igualmente.
-    const lasts = dir => { const it = make(dir); for (let q = 0; q < 6; q += 1 / 30) if (!moveItem(L, s, it, 1 / 30, tune)) return false; return true; };
-    return make(lasts(1) || !lasts(-1) ? 1 : -1);
+    // Sale al azar hacia un lado u otro, para que unas veces toque avanzar y otras volver atrás. Un lado por el que se perdería antes de CATCH
+    // segundos no entra en el sorteo; si no vale ninguno, va por el que más dura.
+    // El azar sale del instante exacto del golpe: nadie puede preverlo al jugar y, al repetir la partida en el servidor, da lo mismo.
+    const life = dir => { const it = make(dir); for (let q = 0; q < 8; q += 1 / 120) if (!moveItem(L, s, it, 1 / 120, tune)) return q; return 8; };
+    const right = life(1), left = life(-1); return make(Math.min(right, left) >= CATCH ? G.coin(Math.round(s.clock * 120), i) : right >= left ? 1 : -1);
   }
   function moveItem(L, s, it, dt, tune) { // devuelve false cuando se ha perdido
     it.px = it.x; it.py = it.y; it.t += dt;

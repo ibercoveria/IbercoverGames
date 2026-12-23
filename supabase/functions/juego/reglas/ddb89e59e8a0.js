@@ -162,7 +162,7 @@ export default (function (globalThis) {
 })(globalThis.G ??= {});
 // Trampas opcionales de los niveles: viento a rachas, plataformas intermitentes, plataformas colgadas que se balancean y cañones.
 // Solo reglas. Todo sale del reloj de la partida, sin azar, así que en cada intento ocurre lo mismo. El dibujo está en cada tema (entities).
-//   wind en una sección      { dir, period, blow, phase }: ráfaga de blow segundos en cada ciclo; dir -1 sopla hacia la izquierda
+//   wind en una sección      { dir, period, blow, phase, force }: ráfaga de blow segundos en cada ciclo; dir -1 sopla hacia la izquierda; force, cuánto empuja (1 si no se pone; 0, solo se ve)
 //   blink en un móvil        { period, on, phase }: se pisa durante on segundos de cada ciclo
 //   swing en un móvil        { len, deg }: cuelga de un punto len casillas más arriba y se balancea deg grados a cada lado, en period segundos
 //   cannons en una sección   [{ x, dir, period, phase, range }]: bala a ras de suelo que se salta o se pisa
@@ -188,7 +188,7 @@ export default (function (globalThis) {
   // Lo que arrastra el viento al jugador, en unidades por segundo.
   G.windPush = function (L, s) {
     const p = s.player, x = p.x + p.w / 2, d = L.winds.find(w => x >= w.x0 && x < w.x1); if (!d || p.crouch || s.won) return 0;
-    const w = G.windAt(d, s.clock); return w.phase === 'blow' ? d.dir * w.k * (p.grounded ? R.wind.ground : R.wind.air) * T : 0;
+    const w = G.windAt(d, s.clock); return w.phase === 'blow' ? d.dir * w.k * (d.force ?? 1) * (p.grounded ? R.wind.ground : R.wind.air) * T : 0;
   };
 
   // on: se puede pisar. k: cuánto se ve, de 0 a 1.
@@ -237,7 +237,7 @@ export default (function (globalThis) {
 })(globalThis.G ??= {});
 // Enemigo final y superpoder de la última pregunta. Solo reglas: el dibujo de cada enemigo está en src/bosses.
 // Es igual en todos los mundos. Una sección del nivel con boss: { id, hp, calm, rage } es la zona de la pelea.
-//   calm y rage: ataques en orden, con la vida alta y a partir de la mitad. 'rest' es el descanso en que se le salta encima con facilidad.
+//   calm y rage: ataques en orden, con la vida alta y a partir de la mitad (en rage, quien no lleva el poder tiene un descanso tras cada ataque). 'rest' es el descanso en que se le salta encima con facilidad.
 // Se desactiva en todos los mundos con boss: false en src/config.js (ver buildLevel).
 (function (G) {
   const T = G.TILE; G.bosses = {}; G.registerBoss = (id, def) => { G.bosses[id] = { ...def, id }; };
@@ -248,7 +248,7 @@ export default (function (globalThis) {
     act: { spit: 1.5, slam: 1, hands: 2.3 },      // lo que dura
     rest: 2.3, idle: .4,                            // descanso y pausa entre ataques
     safe: { shot: 2, stomp: 1.7 },                // tras un golpe no recibe otro
-    damage: { shot: 1, stomp: 2 },
+    damage: { shot: 1, stomp: 1 },                // cada golpe quita una vida, sea lanzando o saltando encima (Carlos, 23-12-2026)
     enter: 3.2, far: 8.7, near: 7.5, walk: 2.2, // casillas: lo que se entra antes de que se cierre el paso, a qué distancia surge, a cuál se acerca, y su velocidad
     glob: { fly: 1.15, up: 3.1, gap: 2.7, r: 17 },  // gotas en arco: tiempo de vuelo, altura, separación y tamaño
     wave: { speed: 2.8, gain: 3.6, top: 7, w: 30, h: 44 }, // ola a ras de suelo: sale despacio y acelera, para que de cerca dé tiempo a saltarla; media anchura y altura que hacen daño
@@ -313,7 +313,8 @@ export default (function (globalThis) {
     else if (b.mode === 'idle') {
       if (Math.abs(cx - b.x) > 60) b.dir = Math.sign(cx - b.x);
       const far = Math.abs(cx - b.x) - B.near * T; if (far > 0) b.x = Math.max(lo, Math.min(hi, b.x + Math.sign(cx - b.x) * Math.min(far, B.walk * T * dt)));
-      if (b.t > B.idle && (far <= T || b.t > 3.5)) { const list = b.hp * 2 <= b.max ? w.rage : w.calm, next = list[b.step++ % list.length]; go(next); if (next !== 'rest') emit('warn', b.x, b.y - 150, { attack: next }); else emit('tired', b.x, b.y - 100); }
+      if (b.t > B.idle && (far <= T || b.t > 3.5)) { const list = b.hp * 2 > b.max ? w.calm : p.power ? w.rage : w.rage.flatMap(a => a === 'rest' ? [] : [a, 'rest']), // sin el poder solo se le puede saltar encima: descansa tras cada ataque, para que siempre haya ocasión
+           next = list[b.step++ % list.length]; go(next); if (next !== 'rest') emit('warn', b.x, b.y - 150, { attack: next }); else emit('tired', b.x, b.y - 100); }
     } else if (b.mode === 'rest') { if (b.t > B.rest) go('idle'); }
     else if (b.mode !== 'wake') { // ataques
       const q = b.t - B.warn[b.mode];
@@ -465,12 +466,15 @@ export default (function (globalThis) {
 
   // El símbolo que suelta una caja: asoma despacio y echa a andar. Cae, rebota en las paredes y se pierde si cae a un hueco.
   const PARTY = G.PARTY = { beat: .42, hops: 7, time: 3.9 }; // celebración: segundos por golpe, saltos y duración total
-  const RISE = .9, ITEM = 44; G.CARRY = 34; // altura sobre la cabeza a la que acompaña el símbolo
+  const RISE = .9, ITEM = 44, CATCH = 2.9; G.CARRY = 34; // altura sobre la cabeza a la que acompaña el símbolo
+  G.coin = (a, b) => { let h = Math.imul(a + 1, 0x9e3779b1) ^ Math.imul(b + 1, 0x85ebca6b); h = Math.imul(h ^ h >>> 15, 0x2c1b3c6d); h ^= h >>> 13; return h & 1 ? 1 : -1; }; // cara o cruz a partir de dos números enteros
   function sprout(L, s, i, tune) {
     const b = L.blocks[i], make = dir => ({ block: i, t: 0, w: ITEM, h: ITEM, x: b.x - ITEM / 2, y: b.y - ITEM / 2, px: b.x - ITEM / 2, py: b.y - ITEM / 2, dir, vy: 0, grounded: false });
-    // Sale hacia el lado por el que tarda más de 5 s en caerse, mejor a la derecha. Si no hay ninguno, a la derecha igualmente.
-    const lasts = dir => { const it = make(dir); for (let q = 0; q < 6; q += 1 / 30) if (!moveItem(L, s, it, 1 / 30, tune)) return false; return true; };
-    return make(lasts(1) || !lasts(-1) ? 1 : -1);
+    // Sale al azar hacia un lado u otro, para que unas veces toque avanzar y otras volver atrás. Un lado por el que se perdería antes de CATCH
+    // segundos no entra en el sorteo; si no vale ninguno, va por el que más dura.
+    // El azar sale del instante exacto del golpe: nadie puede preverlo al jugar y, al repetir la partida en el servidor, da lo mismo.
+    const life = dir => { const it = make(dir); for (let q = 0; q < 8; q += 1 / 120) if (!moveItem(L, s, it, 1 / 120, tune)) return q; return 8; };
+    const right = life(1), left = life(-1); return make(Math.min(right, left) >= CATCH ? G.coin(Math.round(s.clock * 120), i) : right >= left ? 1 : -1);
   }
   function moveItem(L, s, it, dt, tune) { // devuelve false cuando se ha perdido
     it.px = it.x; it.py = it.y; it.t += dt;
@@ -550,7 +554,7 @@ export default (function (globalThis) {
     }
 
     const push = G.windPush(L, s); if (push && !input.drift) { const vx = p.vx; moveX(L, s, p, push * dt); p.vx = vx; }
-    for (const d of L.winds) if (p.x > d.x0 - 6 * T && p.x < d.x1 + 6 * T && G.windAt(d, s.clock).phase === 'blow' && G.windAt(d, s.clock - dt).phase === 'warn') emit('gust', p.x, p.y);
+    for (const d of L.winds) if (p.x > d.x0 - 6 * T && p.x < d.x1 + 6 * T && G.windAt(d, s.clock).phase === 'blow' && G.windAt(d, s.clock - dt).phase === 'warn') { emit('gust', p.x, p.y); break; } // un solo silbido aunque haya dos tramos seguidos
 
     // --- Horizontal
     if (p.grounded) { p.run = !!input.run; resize(L, s, !!input.down); } // en el aire se conserva la carrera del despegue
@@ -855,6 +859,7 @@ export default (function (globalThis) {
 // Hay tres precipicios limpios (Rúa, fuego y poemas) que solo se cruzan corriendo: llano para coger carrera y punto de control antes.
 // Cada escenario mide 35 casillas o más, para que el fondo cambie poco a poco, y termina en un hueco.
 (function (G) {
+  const GALE = { dir: -1, period: 5.6, blow: 2 }; // las tres zonas del mar soplan a la vez
   G.registerLevel({
     id: 'camoes', depth: 3, par: 118,
     sections: [
@@ -889,7 +894,7 @@ export default (function (globalThis) {
         '.........oo....................B?B.....',
         '................ooo....................',
         '................###....................',
-        '.C...........E..###...........E........',
+        '.C...........E..###...........E..E.....',
         '####################...#############...'] },
       { name: 'Rúa do Comércio: el mercado', themeId: 'camoes-rua', rows: [
         '........................',
@@ -911,7 +916,7 @@ export default (function (globalThis) {
         '.........####.......B?B.......',
         '.....oo..####.................',
         '....####.####...........oo....',
-        '....####.####.......E.........',
+        '....####.####.......E..E......',
         '#############..############...'] },
       { name: 'El valle seco: las grietas', themeId: 'camoes-seco', rows: [
         '......................................',
@@ -922,7 +927,7 @@ export default (function (globalThis) {
         '......oo..............................',
         '.....................====.............',
         '.............oo................oo.....',
-        '.C...............E....................',
+        '.C.....E.........E....................',
         '###########......#######......#####...'],
         movers: [{ x: 12, y: 9, toX: 14, w: 3, period: 3.6 }, { x: 25, y: 9, toY: 7, w: 3, period: 3.6 }] },
       { name: 'El paraíso: el jardín', themeId: 'camoes-paraiso', rows: [
@@ -934,7 +939,7 @@ export default (function (globalThis) {
         '...........?............oo......',
         '........................====....',
         '.................oo.............',
-        '..C.............====....E.......',
+        '..C......E......====....E.......',
         '###############......###########'] },
       { name: 'El paraíso: el arroyo', rows: [
         '..........',
@@ -970,7 +975,7 @@ export default (function (globalThis) {
         '....o...............',
         '....................',
         '....................',
-        '...S............E...',
+        '...S......E.....E...',
         '#################...'] },
       { name: 'Fuego: la palabra', themeId: 'camoes-fuego', rows: [
         '...............................................',
@@ -984,17 +989,31 @@ export default (function (globalThis) {
         '.C..........E............C.....................',
         '##############..###....##################......'],
         drops: [{ x: 5, period: 3, phase: .1 }, { x: 11, period: 2.8, phase: .55 }, { x: 20, period: 3.2, phase: .3 }, { x: 27, period: 2.9, phase: .8 }, { x: 32, period: 3, phase: .45 }] },
+      // Viento de la tormenta: donde se reaparece se ve pero no empuja, en la nao frena y entre las barcas apenas se nota.
       { name: 'Mar: la nao', themeId: 'camoes-mar', rows: [
-        '..................................',
-        '..................................',
-        '..................................',
-        '..................................',
-        '..................................',
-        '............?.....................',
-        '...............................oo.',
-        '.....................oo........##.',
-        '..C..............E..####.....E.##.',
-        '##########################..######'] },
+        '........',
+        '........',
+        '........',
+        '........',
+        '........',
+        '........',
+        '........',
+        '........',
+        '..C.....',
+        '########'],
+        wind: { ...GALE, force: 0 } },
+      { name: 'Mar: la cubierta', rows: [
+        '..........................',
+        '..........................',
+        '..........................',
+        '..........................',
+        '..........................',
+        '....?.....................',
+        '.......................oo.',
+        '.............oo........##.',
+        'E........E..####.....E.##.',
+        '##################..######'],
+        wind: { ...GALE, force: .6 } },
       { name: 'Mar: el naufragio', rows: [
         '................................',
         '................*...............',
@@ -1006,6 +1025,7 @@ export default (function (globalThis) {
         '..................###...........',
         '...oo.............###...........',
         '###.....####......###.......####'],
+        wind: { ...GALE, force: .2 },
         movers: [
           { x: 12, y: 9, toX: 15, w: 3, period: 4.4 },
           { x: 21, y: 9, toX: 25, w: 3, period: 4.6, phase: .25 }] },
@@ -1018,7 +1038,7 @@ export default (function (globalThis) {
         '.........?..............ooo.....',
         '......................o.....o...',
         '..............oo................',
-        '..C...........##................',
+        '..C.....E.....##................',
         '##################..........####'],
         movers: [{ x: 19, y: 9, toX: 24, w: 3, period: 5.6 }] },
       { name: 'Calma: las rocas', rows: [
@@ -1041,7 +1061,7 @@ export default (function (globalThis) {
         '...........B?B................',
         '....................oo........',
         '.................oo.##...oo...',
-        '..C............E.##.##.E......',
+        '..C......E.....E.##.##.E......',
         '##############################'] },
       { name: 'Letras: el tintero', rows: [
         '..........',
@@ -1139,11 +1159,11 @@ export default (function (globalThis) {
         '..............................',
         '..............................',
         '..............................',
-        '..............?........ooo....',
+        '............?..........ooo....',
         '..........................##..',
         '........ooo.............####..',
-        '.P.................E..######..',
-        '##############################'] },
+        '.P..................E.######..',
+        '################..############'] },
       { name: 'Zaragoza despierta: la plaza', rows: [
         '..............',
         '..............',
@@ -1274,7 +1294,7 @@ export default (function (globalThis) {
         '........##........',
         '...##...##..##....',
         '...##.E.##..##.E..',
-        '##################'] },
+        '##########..######'] },
       { name: 'El viaje a Italia: la vuelta', rows: [
         '..................',
         '..................',
@@ -1525,7 +1545,7 @@ export default (function (globalThis) {
   ] });
 })(globalThis.G ??= {});
 (function (G) {
-  G.registerWorld({ id: 'prueba', name: 'Mundo base', levelId: 'nivel-1', quizId: 'ejemplo', skinId: 'brote', themeId: 'pradera',
+  G.registerWorld({ id: 'prueba', name: 'Mundo base', short: 'Base', levelId: 'nivel-1', quizId: 'ejemplo', skinId: 'brote', themeId: 'pradera',
     sandbox: { themes: ['pradera', 'gruta', 'plano'] }, // aquí se puede cambiar de escenario y de protagonista
     intro: 'Un recorrido corto para cogerle el punto.' });
 })(globalThis.G ??= {});
@@ -1534,7 +1554,7 @@ export default (function (globalThis) {
   const LISBOA = { music: 'musica-lisboa.mp3' }, PARAISO = { music: 'musica-paraiso.mp3' }, TORMENTA = { music: 'musica-tormenta.mp3' }, CALMA = { music: 'musica-calma.mp3' }, LETRAS = { music: 'musica-letras.mp3' };
   // Las 21 locuciones que mejor suenan de la grabación original. Acaban en final de estrofa o de frase y suenan enteras y seguidas, sin depender del escenario.
   const voces = Array.from({ length: 21 }, (_, i) => `voz-${String(i + 1).padStart(2, '0')}.mp3`);
-  G.registerWorld({ id: 'camoes', name: 'Luís de Camões', levelId: 'camoes', quizId: 'camoes', skinId: 'camoes', themeId: 'camoes-lisboa', quizLook: 'papiro', gems: 'pergaminos',
+  G.registerWorld({ id: 'camoes', name: 'Luís de Camões', short: 'Camões', levelId: 'camoes', quizId: 'camoes', skinId: 'camoes', themeId: 'camoes-lisboa', quizLook: 'papiro', gems: 'pergaminos',
     intro: 'De la vieja Lisboa al paraíso, el fuego y el mar: recupera las páginas del poema y conviértelas en libro.',
     // Cada grupo de escenarios comparte música.
     sound: { base: 'assets/audio/camoes/', voices: voces, zones: {
@@ -1549,7 +1569,7 @@ export default (function (globalThis) {
 (function (G) {
   // Solo música, sin locuciones: nueve tramos sin voz de la banda sonora del espectáculo, en bucle.
   const M = n => ({ music: `musica-${n}.mp3` }), AMANECER = M('amanecer'), CALLES = M('calles'), PILAR = M('pilar'), ITALIA = M('italia'), CORTE = M('corte'), CAPRICHOS = { ...M('silencio'), deaf: true }, DESASTRES = M('desastres'), BURDEOS = M('burdeos'), LUZ = M('luz');
-  G.registerWorld({ id: 'goya', name: 'Francisco de Goya', levelId: 'goya', quizId: 'goya', skinId: 'goya', themeId: 'goya-amanecer', quizLook: 'lienzo', gems: 'paletas',
+  G.registerWorld({ id: 'goya', name: 'Francisco de Goya', short: 'Goya', levelId: 'goya', quizId: 'goya', skinId: 'goya', themeId: 'goya-amanecer', quizLook: 'lienzo', gems: 'paletas',
     intro: 'De Fuendetodos a Burdeos, entre la luz y la tinta: reúne las paletas y devuelve el color a la fachada de Zaragoza.',
     sound: { base: 'assets/audio/goya/', zones: {
       'goya-amanecer': AMANECER, 'goya-fuendetodos': AMANECER, 'goya-retablo': AMANECER,
