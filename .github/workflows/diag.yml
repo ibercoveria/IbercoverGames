@@ -1,0 +1,10 @@
+name: Diagnóstico de actualización
+on: { push: { branches: ['claude/diagnostico-actualizacion'] } }
+permissions: { contents: read }
+jobs:
+  mira:
+    runs-on: ubuntu-latest
+    strategy: { matrix: { n: [1, 2, 3] } }
+    steps:
+      - uses: actions/checkout@v7
+      - run: npm i --no-save playwright-core && node diag.js
