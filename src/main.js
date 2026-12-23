@@ -3,7 +3,7 @@
   const $ = id => document.getElementById(id), DT = 1 / 120, KEY = 'plataformas-ajustes-2';
   const el = (tag, props = {}, ...kids) => { const e = Object.assign(document.createElement(tag), props); e.append(...kids); return e; };
   let saved = {}; try { saved = JSON.parse(localStorage.getItem(KEY)) || {}; } catch { /* sin almacenamiento */ }
-  const cfg = { world: G.worlds[saved.world] ? saved.world : G.config.worldId, name: String(saved.name || ''), seen: Array.isArray(saved.seen) ? saved.seen : [], full: typeof saved.full === 'boolean' ? saved.full : undefined, points: saved.points === true, haze: typeof saved.haze === 'boolean' ? saved.haze : undefined }; // points: ya no hace falta enseñar la ventana de puntos al empezar; haze: el degradado del fondo en este aparato; sin valor, como lo tenga puesto el dueño
+  const cfg = { world: G.worlds[saved.world] ? saved.world : G.config.worldId, name: String(saved.name || ''), seen: Array.isArray(saved.seen) ? saved.seen : [], full: typeof saved.full === 'boolean' ? saved.full : undefined, points: saved.points === true }; // points: ya no hace falta enseñar la ventana de puntos al empezar
   const tune = G.TUNING;
   const save = () => { try { localStorage.setItem(KEY, JSON.stringify(cfg)); } catch { /* sin almacenamiento */ } };
 
@@ -15,12 +15,10 @@
   const setMode = m => { if (m !== 'play') { fingers.clear(); press(); } mode = document.body.dataset.mode = m; $('gear').setAttribute('aria-expanded', m === 'pause'); G.input.active = m === 'play'; G.input.clear(); };
 
   const open = id => !G.online || G.online.open(id), lab = () => !!world.sandbox && (!G.online || G.online.admin); // en la versión pública, solo los administradores ven las herramientas
-  // Degradado del fondo: el dueño lo cambia para todo el mundo; un administrador, solo en su aparato; un jugador ve lo que haya puesto el dueño.
-  const common = () => G.online?.mist ?? true, owner = () => !!G.online?.owner, chief = () => !G.online || G.online.admin, misty = () => chief() && !owner() ? cfg.haze ?? common() : common();
-  const haze = () => { view.mist = misty(); $('mist').hidden = !chief(); $('mist').textContent = `Degradado del fondo${owner() ? ' para todos' : ''}: ${view.mist ? 'sí' : 'no'}`; };
+  // Degradado del fondo: solo lo cambia el dueño, y vale para todo el mundo. Los demás ni ven la opción.
+  const haze = () => { view.mist = G.online?.mist ?? true; $('mist').hidden = !G.online?.owner; $('mist').textContent = `Degradado del fondo para todos: ${view.mist ? 'sí' : 'no'}`; };
   async function mist() {
-    if (!owner()) { const v = !misty(); cfg.haze = v === common() ? undefined : v; save(); return haze(); }
-    $('mist').disabled = true; try { await G.online.setMist(!common()); haze(); } catch (e) { $('mist').textContent = e.code === 'red' ? 'Sin conexión: no se ha cambiado' : 'No se ha podido cambiar'; setTimeout(haze, 3000); } finally { $('mist').disabled = false; }
+    $('mist').disabled = true; try { await G.online.setMist(!G.online.mist); haze(); } catch (e) { $('mist').textContent = e.code === 'red' ? 'Sin conexión: no se ha cambiado' : 'No se ha podido cambiar'; setTimeout(haze, 3000); } finally { $('mist').disabled = false; }
   }
   function load(id) {
     world = G.worlds[id]; cfg.world = id; level = G.buildLevel(G.levels[world.levelId]); state = G.createState(level);
