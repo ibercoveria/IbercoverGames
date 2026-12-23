@@ -42,7 +42,7 @@
   // --- Partida
   function start() {
     if (!open(world.id)) return; rec = G.online ? G.createRecorder(world.id) : null;
-    G.audio.unlock(); G.audio.quiet(); G.soundtrack.start(world.sound); state = G.createState(level); deck = G.createDeck(G.quizzes[world.quizId], new Set(cfg.seen)); view.resetCamera(); view.open(); acc = 0; pending = false; wonAt = 0; slow = null; warp = 1; answer = null; view.dim = 0;
+    G.audio.unlock(); G.audio.quiet(); G.soundtrack.start(world.sound); state = G.createState(level); deck = G.createDeck(G.quizzes[world.quizId], new Set(cfg.seen)); view.resetCamera(); view.open(); acc = 0; pending = false; wonAt = 0; slow = null; warp = 1; answer = null; shock = view.shock = null; view.dim = 0;
     setMode('play'); document.activeElement?.blur();
   }
   const menu = () => { rec = null; G.audio.quiet(); state = G.createState(level); view.resetCamera(); acc = 0; setMode('menu'); $('play').focus({ preventScroll: true }); };
@@ -210,9 +210,17 @@
     text('coins', String(got(state.coins))); text('gems', `${got(state.gems)}/${level.gems.length}`);
     text('hits', `${state.right}/${level.blocks.filter(b => b.type === 'question').length}`); text('time', G.clock(state.time)); text('falls', String(state.deaths)); $('crouch').hidden = !state.player.big;
   }
+  // Golpe de un enemigo o una trampa: el juego se para un instante en el fotograma anterior y el protagonista enseña el esqueleto. Las caídas no lo llevan.
+  let shock = null; const photo = s => ({ ...s, player: { ...s.player, px: s.player.x, py: s.player.y, vx: 0, vy: 0 }, enemies: s.enemies.map(e => ({ ...e, px: e.x, py: e.y })), movers: s.movers.map(m => ({ ...m })), balls: [...s.balls], boss: s.boss && { ...s.boss } });
   function advance(secs, input) {
-    acc += secs;
+    if (shock) { shock.t += secs; view.shock = shock.t; if (shock.t < G.bones.time) return; shock = null; view.shock = null; return relay(secs); }
+    const before = photo(state); acc += secs;
     while (acc >= DT) { rec?.step(input); G.step(level, state, input, DT, tune); input.jumpPressed = false; acc -= DT; }
+    const blow = state.events.find(e => e.type === 'hurt' || e.type === 'die' && e.y < level.height);
+    if (blow) { G.audio.play(view.theme.sounds[blow.type]); blow.mute = true; shock = { t: 0, s: before }; view.blow = { was: before.player, next: blow.type === 'hurt' ? { big: state.player.big, power: state.player.power } : null }; view.shock = 0; return; }
+    relay(secs);
+  }
+  function relay(secs) {
     for (const e of state.events.splice(0)) { view.onEvent(e, state); if (e.type === 'win') wonAt = G.PARTY.time; if (e.type === 'question' && !G.manual) ask(e); }
     if (wonAt > 0 && mode === 'play' && (wonAt -= secs) <= 0) finish();
   }
@@ -235,7 +243,7 @@
       if (mode === 'quiz') countdown(dt);
       const x = state.player.x, z = level.zones.find(z => x < z.x1) || level.zones.at(-1);
       G.soundtrack.update(dt, z?.themeId || world.themeId, { active: !brand(), hush: state.won, done: state.won });
-      if (brand() || mode === 'board') G.menu.draw(dt); else { view.wait = mode === 'points'; view.draw(state, acc / DT, mode === 'pause' || mode === 'points' && from === 'pause' ? 0 : dt, tune); hud(); }
+      if (brand() || mode === 'board') G.menu.draw(dt); else { view.wait = mode === 'points'; view.draw(shock ? shock.s : state, shock ? 1 : acc / DT, mode === 'pause' || mode === 'points' && from === 'pause' ? 0 : dt, tune); hud(); }
       tint(now);
     }
     requestAnimationFrame(frame);
@@ -245,7 +253,7 @@
   $('power-tip').hidden = G.config.boss === false;
   load(cfg.world); pressed('theme', null); setMode('menu');
   // Para pruebas: G.manual = true detiene el bucle y G.app permite avanzar a mano.
-  G.app = { haze, tune, start, load, setTheme, setSkin, get level() { return level; }, get view() { return view; }, get state() { return state; }, tick(dt, input) { advance(dt, input); view.draw(state, 1, dt, tune, mode === 'menu'); hud(); } };
+  G.app = { haze, tune, start, load, setTheme, setSkin, get level() { return level; }, get view() { return view; }, get state() { return state; }, tick(dt, input) { advance(dt, input); view.draw(shock ? shock.s : state, 1, dt, tune, mode === 'menu'); hud(); } };
   G.refresh = () => { if (mode === 'menu') load(world.id); }; // al cambiar de cuenta o abrirse un mundo
   requestAnimationFrame(frame);
 })(globalThis.G ??= {});

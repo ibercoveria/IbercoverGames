@@ -134,6 +134,7 @@
     const R = {
       dim: 0, // 1: la escena se apaga alrededor del protagonista mientras hay una pregunta
       mist: 1, // intensidad de la niebla que separa el fondo del plano de juego: 0, sin ella; 1, la de cada tema
+      shock: null, blow: null, // golpe de rayos X: segundos que lleva y { was, next }, cómo era el protagonista al recibirlo y cómo queda (next: null si muere)
       wait: false, // hay una ventana delante de la partida: las animaciones de una sola vez no empiezan
       debug: false, camera: () => last, resetCamera() { decorAt.length = 0; cam.reset(); scenery.reset(); fight?.reset(); for (const k of kits.values()) k.born.length = 0; }, open() { if (!calm) iris = 1; },
       get theme() { return G.themes[zones[here].id]; },
@@ -160,7 +161,7 @@
           parts.push({ x: e.x, y: e.y - (floor ? 3 : 0), vx: Math.cos(a) * v, vy: Math.sin(a) * v, life, max: life, g: def.gravity || 0, size: def.size * (.6 + Math.random() * .6), c: def.colors[i % def.colors.length], shape: def.shape || 'circle' });
         }
         if (e.type === 'coin') { combo = comboT > 0 ? Math.min(combo + 1, 12) : 0; comboT = .7; }
-        G.audio.play(R.theme.sounds[e.type], e.type === 'coin' ? 2 ** (combo / 12) : 1);
+        if (!e.mute) G.audio.play(R.theme.sounds[e.type], e.type === 'coin' ? 2 ** (combo / 12) : 1);
         if (e.type === 'win') G.audio.tune(G.fanfare, G.party);
         if (e.type === 'jump' || e.type === 'hop') an.sv = 5.2;
         if (e.type === 'hop' && e.last && !calm) fx.push({ t: 0 });
@@ -281,9 +282,16 @@
         const pose = { theme: zones[here].id, t, phase: an.phase, speed: p.grounded ? Math.min(1.15, speed) : Math.min(1, speed) * .6, air: p.grounded ? 0 : clamp(p.vy / 700, -1, 1), lean: an.lean, blink: t % 3.1 < .11, grounded: p.grounded, big, crouch: p.crouch, cast: p.cast > 0 ? 1 : 0,
           anim: s.won ? 'win' : !p.grounded ? (p.vy < 0 ? 'jump' : 'fall') : an.skid > 0 ? 'skid' : speed > .08 ? 'run' : 'idle' };
         if (p.grounded) D.ellipse(c, px, py + 2, (big ? 36 : 24), 5, 'rgba(20,20,50,.22)');
+        const ray = R.shock; // golpe de rayos X: segundos que lleva, o null (src/view/huesos.js)
         const light = th(px).light;
         if (light) { c.globalCompositeOperation = 'lighter'; D.glow(c, px, py - 34, light.radius, light.color, light.alpha); c.globalCompositeOperation = 'source-over'; }
-        at(px, py, () => {
+        if (ray !== null) {
+          const { was, next } = R.blow, hop = calm ? 0 : 12 * Math.sin(Math.PI * Math.min(1, ray / G.bones.time)) ** .6, jit = calm ? 0 : Math.floor(ray / .045) % 2 ? 1.8 : -1.8, k = 1 - Math.min(1, ray / .3);
+          const f = G.bones.figura(skin, was), q = G.bones.pose({ t, big: f.tipo !== 'pequeno', theme: zones[here].id }, ray, calm), tall = lerp(was.big ? 1 : 0, (next || was).big ? 1 : 0, G.bones.shrunk(ray));
+          D.glow(c, px, py - lerp(38, 60, tall), lerp(84, 120, tall), '255,246,214', .3 + .35 * k); // resplandor claro: separa la silueta de los fondos oscuros
+          at(px + jit, py - hop, () => { c.scale(p.facing, 1); if (G.bones.on(ray, calm, !!next)) G.bones.draw(c, skin, was, next, q, ray, calm); else { c.scale(f.z, f.z); f.draw(c, q); } });
+          if (next) { an.big = next.big; an.power = next.power; an.morph = 0; an.size = skin.drawBig || !next.big ? 1 : 1.55; } // al terminar ya tiene su nuevo tamaño, sin la transformación de siempre
+        } else at(px, py, () => {
           if (an.hurt > 0 && p.safe > 0) c.globalAlpha = calm ? .6 : Math.sin(t * 40) > 0 ? .3 : 1; // a salvo tras un golpe
           const turn = Math.abs(an.turn) < .25 ? .25 * p.facing : an.turn; c.scale(turn * an.size * (1 - sq * .8), an.size * (1 + sq) * (p.crouch ? .62 : 1)); if (power && !skin.drawPower) D.glow(c, 0, -52, 96, '255,214,90', .8); (power && skin.drawPower || big && skin.drawBig || skin.draw)(c, pose);
         });

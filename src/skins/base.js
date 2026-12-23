@@ -9,6 +9,7 @@
   // Piernas y brazos comunes para personajes dibujados por código.
   G.limbs = {
     feet(p, stride = 15) {
+      if (p.feet) return p.feet; // postura impuesta (golpe de rayos X)
       if (!p.grounded) return p.air < 0 ? [[-13, -1, .5], [9, -12, -.2]] : [[-12, -9, .2], [12, -4, -.35]];
       if (p.anim === 'skid') return [[10, -1, -.3], [22, -2, -.4]];
       const k = Math.min(1, p.speed * 1.4);

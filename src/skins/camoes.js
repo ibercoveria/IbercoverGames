@@ -105,5 +105,5 @@
   };
 
 
-  G.registerSkin('camoes', { name: 'Camões', accent: '#c8452e', draw: mini, drawBig: big, drawPower: power });
+  G.registerSkin('camoes', { name: 'Camões', accent: '#c8452e', wink: true, draw: mini, drawBig: big, drawPower: power });
 })(globalThis.G ??= {});

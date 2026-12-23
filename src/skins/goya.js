@@ -27,7 +27,7 @@
 
   // La sordera: al entrar en los Caprichos un golpe de silencio sale de su cabeza, se lleva la mano al oído y las ondas del sonido se le deshacen antes de llegar.
   // Devuelve cuánto tiene la mano en el oído, de 0 a 1. Si se queda quieto, repite el gesto de vez en cuando.
-  let sordo = null; const oido = p => { if (p.theme !== 'goya-caprichos') { sordo = null; return 0; } if (sordo === null || p.t < sordo) sordo = p.t; const s = p.t - sordo, r = (s - 5) % 6, q = s < 4 ? Math.min(s / .3, (3.6 - s) / .4) : s > 5 && p.speed < .08 && p.grounded ? Math.min(r / .3, (2.4 - r) / .4) : 0; return Math.max(0, Math.min(1, q)); };
+  let sordo = null; const oido = p => { if (p.bones) return 0; if (p.theme !== 'goya-caprichos') { sordo = null; return 0; } if (sordo === null || p.t < sordo) sordo = p.t; const s = p.t - sordo, r = (s - 5) % 6, q = s < 4 ? Math.min(s / .3, (3.6 - s) / .4) : s > 5 && p.speed < .08 && p.grounded ? Math.min(r / .3, (2.4 - r) / .4) : 0; return Math.max(0, Math.min(1, q)); };
   const arco = (c, x, y, r, a, b, w, col) => K.blade(c, [0, 1, 2, 3, 4].map(i => { const q = a + (b - a) * i / 4; return [x + Math.cos(q) * r, y + Math.sin(q) * r]; }), w, col);
   const ondas = (c, x, y, p, k) => { const s = p.t - sordo, A = c.globalAlpha;
     if (s < 2.2) for (let i = 0; i < 3; i++) { const u = (s - i * .28) / 1.5; if (u <= 0 || u >= 1) continue; c.globalAlpha = A * (1 - u) ** 1.4 * .85; const r = 30 + 300 * (1 - (1 - u) ** 2); for (let j = 0; j < 5; j++) arco(c, x, y, r, j * 1.257 + i * .5, j * 1.257 + i * .5 + 1.05, 9 * (1 - u) + 2, '#f6ebd2'); }
