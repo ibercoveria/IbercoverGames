@@ -40,9 +40,9 @@ Cambian la historia, el protagonista, las preguntas, los escenarios y el sonido.
 5. **Ficha**, `src/worlds/mi-proyecto.js`, que lo une todo:
 
        (function (G) {
-         G.registerWorld({ id: 'mi-proyecto', name: 'Mi proyecto', intro: 'Una frase',
+         G.registerWorld({ id: 'mi-proyecto', name: 'Mi proyecto', short: 'Proyecto', intro: 'Una frase',
            levelId: 'mi-proyecto', quizId: 'mi-proyecto', skinId: 'mi-proyecto', themeId: 'mi-proyecto-1', // themeId: el primer escenario
-           quizLook: 'papiro', gems: 'pergaminos' }); // aspecto del cuadro y nombre de lo que se recoge (opcionales)
+           quizLook: 'papiro', gems: 'pergaminos' }); // aspecto del cuadro y nombre de lo que se recoge (opcionales); short es el nombre corto para el ranking
        })(globalThis.G ??= {});
 
 6. **Scripts** en `index.html`, cada uno junto a los de su carpeta y en ese orden: temas, protagonistas, niveles, preguntas y mundos. El mundo aparece solo en el menú, con su protagonista dentro del hexágono, y en el ranking.

@@ -18,6 +18,7 @@
     ellipse(c, x, y, rx, ry, fill, rot = 0) { c.beginPath(); c.ellipse(x, y, rx, ry, rot, 0, D.TAU); if (fill) { c.fillStyle = fill; c.fill(); } },
     round(c, x, y, w, h, r, fill) { c.beginPath(); c.roundRect(x, y, w, h, r); if (fill) { c.fillStyle = fill; c.fill(); } },
     line(c, pts, color, width) { c.beginPath(); pts.forEach(([x, y], i) => i ? c.lineTo(x, y) : c.moveTo(x, y)); c.strokeStyle = color; c.lineWidth = width; c.lineCap = c.lineJoin = 'round'; c.stroke(); },
+    unlit(fn) { const glow = D.glow; D.glow = () => {}; D.plain = true; try { return fn(); } finally { D.glow = glow; D.plain = false; } }, // dibuja sin halos de luz (D.plain avisa al dibujo): en un icono o una silueta, el contorno los convertiría en una mancha
     glow(c, x, y, r, rgb, a) { const g = c.createRadialGradient(x, y, 0, x, y, r); g.addColorStop(0, `rgba(${rgb},${a})`); g.addColorStop(1, `rgba(${rgb},0)`); c.fillStyle = g; c.fillRect(x - r, y - r, r * 2, r * 2); },
     // Hexágono de esquinas redondeadas con el lado plano arriba. fill o stroke pueden ser null.
     hex(c, x, y, r, fill, stroke, width = 4) {

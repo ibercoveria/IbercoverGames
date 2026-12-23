@@ -121,7 +121,7 @@
   let ticket = 0;
   async function board(id, note = '') {
     const mine = ++ticket; setMode('board'); $('note').textContent = note; $('rows').replaceChildren(); $('where').textContent = 'Cargando…';
-    $('tabs').replaceChildren(...[...order, null].map(k => { const b = el('button', { type: 'button', textContent: k ? G.worlds[k].name : 'Total', onclick: () => board(k, note) }); b.setAttribute('aria-pressed', k === id); return b; }));
+    $('tabs').replaceChildren(...[...order, null].map(k => { const b = el('button', { type: 'button', textContent: k ? G.worlds[k].short || G.worlds[k].name : 'Total', onclick: () => board(k, note) }); b.setAttribute('aria-pressed', k === id); return b; }));
     const r = await G.ranking.rows(id); if (mine !== ticket) return;
     const me = r.me || 'n:' + cfg.name.toLowerCase(), pos = r.rows.findIndex(x => x.id === me), top = r.rows.slice(0, 10).map((x, i) => [x, x.place ?? i]); if (pos >= 10) top.push([r.rows[pos], r.rows[pos].place ?? pos]);
     $('rows').replaceChildren(...top.map(([x, i]) => { const tr = el('tr', {}, el('td', { textContent: i + 1 }), el('th', { scope: 'row', textContent: x.name }), el('td', { textContent: `${x.right}/${x.asked}` }), el('td', { textContent: G.clock(x.time) }), el('td', { textContent: x.score.toLocaleString('es-ES') })); if (x === r.rows[pos]) tr.className = 'me'; return tr; }));
@@ -201,7 +201,7 @@
   // El marcador lleva el mismo dibujo que se recoge en el mundo, con el contorno oscuro de los demás iconos.
   function gemIcon() {
     const S = 96, k = $('gem'), Q = view.theme, pic = document.createElement('canvas'), c = pic.getContext('2d'), o = k.getContext('2d'); k.width = k.height = pic.width = pic.height = S;
-    c.translate(S / 2, S / 2); c.scale(1.28, 1.28); Q.entities.gem(c, Q.palette, 0, 0);
+    c.translate(S / 2, S / 2); c.scale(1.28, 1.28); G.draw.unlit(() => Q.entities.gem(c, Q.palette, 0, 0));
     for (let a = 0; a < 24; a++) o.drawImage(pic, Math.cos(a * Math.PI / 12) * 8, Math.sin(a * Math.PI / 12) * 8);
     o.globalCompositeOperation = 'source-in'; o.fillStyle = getComputedStyle(document.documentElement).getPropertyValue('--noche') || '#0d0b1e'; o.fillRect(0, 0, S, S); o.globalCompositeOperation = 'source-over'; o.drawImage(pic, 0, 0);
   }

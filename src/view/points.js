@@ -7,10 +7,11 @@
   // Dibuja algo del juego en un icono: lo recorta, lo centra y le pone el contorno oscuro del marcador.
   function icon(cv, paint) {
     const pic = document.createElement('canvas'), c = pic.getContext('2d', { willReadFrequently: true }); pic.width = pic.height = BIG; cv.width = cv.height = S;
-    c.translate(BIG / 2, BIG * .62); c.scale(1.6, 1.6); c.save(); paint(c); c.restore();
+    c.translate(BIG / 2, BIG * .62); c.scale(1.6, 1.6); c.save(); D.unlit(() => paint(c)); c.restore();
     let x0 = 0, y0 = 0, x1 = BIG, y1 = BIG;
     try {
-      const px = c.getImageData(0, 0, BIG, BIG).data; x0 = y0 = BIG; x1 = y1 = 0;
+      const data = c.getImageData(0, 0, BIG, BIG), px = data.data; for (let i = 3; i < px.length; i += 4) if (px[i] < 190) px[i] = 0; c.putImageData(data, 0, 0); // fuera sombras y transparencias: el contorno las volvería una mancha
+      x0 = y0 = BIG; x1 = y1 = 0;
       for (let y = 0; y < BIG; y += 2) for (let x = 0; x < BIG; x += 2) if (px[(y * BIG + x) * 4 + 3] > 150) { x0 = Math.min(x0, x); x1 = Math.max(x1, x); y0 = Math.min(y0, y); y1 = Math.max(y1, y); }
     } catch { /* un protagonista hecho con imágenes no deja leer píxeles: se dibuja sin recortar */ }
     const o = cv.getContext('2d'), k = (S - 18) / Math.max(x1 - x0, y1 - y0, 1), dx = S / 2 - (x0 + x1) / 2 * k, dy = S / 2 - (y0 + y1) / 2 * k, put = (x, y) => o.drawImage(pic, dx + x, dy + y, BIG * k, BIG * k);

@@ -60,9 +60,9 @@
   const hojas = [];
   // Silueta de una figura, en su propio lienzo.
   function silueta(n, draw, pose, s) {
-    const v = hojas[n] ??= document.createElement('canvas'), W = Math.ceil(LADO * s), H = Math.ceil(ALTO * s), x = v.getContext('2d'), luz = D.glow;
+    const v = hojas[n] ??= document.createElement('canvas'), W = Math.ceil(LADO * s), H = Math.ceil(ALTO * s), x = v.getContext('2d');
     if (v.width !== W || v.height !== H) { v.width = W; v.height = H; } x.setTransform(1, 0, 0, 1, 0, 0); x.globalCompositeOperation = 'source-over'; x.clearRect(0, 0, W, H);
-    x.setTransform(s, 0, 0, s, LADO / 2 * s, BASE * s); D.glow = () => {}; try { draw(x, { ...pose, theme: undefined, bones: true }); } finally { D.glow = luz; } // sin resplandores: ennegrecidos serían una mancha
+    x.setTransform(s, 0, 0, s, LADO / 2 * s, BASE * s); D.unlit(() => draw(x, { ...pose, theme: undefined, bones: true }));
     x.setTransform(1, 0, 0, 1, 0, 0); x.globalCompositeOperation = 'source-in'; x.fillStyle = NEGRO; x.fillRect(0, 0, W, H); return v;
   }
   // Qué dibujo, qué esqueleto y qué tamaño tiene un personaje según su estado.

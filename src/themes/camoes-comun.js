@@ -23,7 +23,7 @@
       D.round(c, -9, -58, 18, 58, 5, '#7a3f1c'); D.round(c, -38, -10, 76, 12, 6, '#a65a28');
       const y = -96 - (won ? 14 + Math.sin(t * 6) * 5 : Math.sin(t * 2) * 4);
       D.glow(c, 0, y - 6, 120, '255,214,90', won ? .75 : .5);
-      for (let i = 0; i < 10; i++) { const a = i * D.TAU / 10 + t * (won ? 1.8 : .35); K.limb(c, [[Math.cos(a) * 76, y - 6 + Math.sin(a) * 64], [Math.cos(a) * 98, y - 6 + Math.sin(a) * 84]], 11, 1.5, i % 2 ? P.goal : P.goalAlt); }
+      if (!D.plain) for (let i = 0; i < 10; i++) { const a = i * D.TAU / 10 + t * (won ? 1.8 : .35); K.limb(c, [[Math.cos(a) * 76, y - 6 + Math.sin(a) * 64], [Math.cos(a) * 98, y - 6 + Math.sin(a) * 84]], 11, 1.5, i % 2 ? P.goal : P.goalAlt); }
       c.translate(0, y); D.round(c, -66, -32, 132, 74, 9, '#b3263e');
       for (const k of [-1, 1]) {
         c.beginPath(); c.moveTo(0, -26); c.quadraticCurveTo(k * 30, -46, k * 59, -30); c.lineTo(k * 59, 30); c.quadraticCurveTo(k * 30, 16, 0, 34); c.closePath(); c.fillStyle = k < 0 ? '#fff9e8' : '#f3e3bd'; c.fill();
