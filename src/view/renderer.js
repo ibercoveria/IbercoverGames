@@ -77,7 +77,7 @@
         c.restore();
       };
       for (const q of [A, B]) if (q) while (paintLayer(q)); // solo tiene trabajo si no dio tiempo a adelantarlo
-      const n = Math.max(A.layers.length, B ? B.layers.length : 0); sky(A, 1); if (B) sky(B, k);
+      const n = Math.max(A.layers.length, B ? B.layers.length : 0); sky(A, 1); if (B) sky(B, k); R.top = [A, B || A].map(q => parseInt(q.theme.palette.sky[0].slice(1), 16)); R.top = '#' + [16, 8, 0].map(s => Math.round((R.top[0] >> s & 255) * (1 - k) + (R.top[1] >> s & 255) * k).toString(16).padStart(2, '0')).join(''); // color de lo más alto del cielo, para la barra del móvil
       clouds(A, B ? 1 - ease((u - .5) / .5) : 1); if (B) clouds(B, ease(u / .5));
       const sunk = i => ease((u - .3 - i * .04) / .45), alive = B && !grow ? 1 - ease((u - .1) / .35) : 1, clear = grow || !B ? 1 : sunk(A.layers.length - 1);
       for (let i = 0; i < n; i++) {

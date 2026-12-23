@@ -72,7 +72,7 @@
   const iphone = dialog('iphone', 'Instalar en el iPhone', el('ol', {}, el('li', { textContent: 'Abre esta página en Safari.' }), el('li', { textContent: 'Toca el botón Compartir.' }), el('li', { textContent: 'Elige «Añadir a pantalla de inicio».' })), iosHelp, iosCode, button('Entendido', () => iphone.close(), 'big'));
   install.hidden = installed || !apple; addEventListener('beforeinstallprompt', e => { e.preventDefault(); offer = e; install.hidden = installed; }); addEventListener('appinstalled', () => { install.hidden = true; });
 
-  // --- Ajustes del menú. El sonido y la pantalla completa son los mismos botones de la rueda de la partida.
+  // --- Ajustes del menú. El sonido es el mismo botón de la rueda de la partida.
   const mirror = (id, icon, title) => { const b = line(icon, title, ' ', () => { $(id).click(); }), show = () => { b.hidden = $(id).hidden; b.querySelector('small').textContent = $(id).textContent.split(': ')[1] === 'sí' ? 'Activado' : 'Desactivado'; }; new MutationObserver(show).observe($(id), { childList: true, attributes: true, attributeFilter: ['hidden'] }); show(); return b; };
   // Quien es administrador crea códigos; quien no lo es puede meter uno.
   const key2Go = button('Usar código', () => busy(key2Go, key2Say, async () => { await O.promote(key2.input.value); key2.input.value = ''; key2.box.open = false; key2Say.textContent = 'Ya eres administrador: tienes todos los mundos abiertos.'; })), key2Say = status(), key2 = adminField('key2', key2Go);
@@ -96,11 +96,11 @@
   const barSay = el('span'), bar = slider(barSay), peek = button('Ver sin él', () => { const off = peek.textContent === 'Ver sin él'; G.app.haze(off ? 0 : Number(bar.r.value)); peek.textContent = off ? 'Ver con él' : 'Ver sin él'; });
   const fogBar = el('div', { id: 'fogbar', hidden: true }, el('p', {}, el('b', { textContent: 'Degradado ' }), barSay), bar.r, peek, button('Listo', () => closeFog(), 'big'));
   const closeFog = () => { if (fogBar.hidden) return; fogBar.hidden = true; document.body.classList.remove('fogging'); G.app.haze(); $('mist').focus({ preventScroll: true }); };
-  bar.r.addEventListener('input', () => { peek.textContent = 'Ver sin él'; }); fogBar.addEventListener('keydown', e => { if (e.code === 'Escape') { e.stopPropagation(); closeFog(); } });
+  bar.r.addEventListener('input', () => { peek.textContent = 'Ver sin él'; }); fogBar.addEventListener('keydown', e => { if (e.code === 'Escape') { e.preventDefault(); e.stopPropagation(); closeFog(); } });
   $('mist').onclick = () => { bar.reset(); peek.textContent = 'Ver sin él'; fogBar.hidden = false; document.body.classList.add('fogging'); bar.r.focus({ preventScroll: true }); };
   document.body.append(fogBar); new MutationObserver(() => { if (document.body.dataset.mode !== 'pause') closeFog(); }).observe(document.body, { attributes: true, attributeFilter: ['data-mode'] });
   const mineLine = line('i-user', 'Tu nick', ' ', () => { settings.close(); openAccount(); });
-  const settings = dialog('settings', 'Ajustes', mirror('mute', 'i-sound', 'Sonido'), mirror('full', 'i-full', 'Pantalla completa'), fogLine, mineLine, give, key2.box, key2Say, el('p', { className: 'version', textContent: `Ibercover Challenge · Versión ${G.VERSION}` }), button('Volver', () => settings.close(), 'big'));
+  const settings = dialog('settings', 'Ajustes', mirror('mute', 'i-sound', 'Sonido'), fogLine, mineLine, give, key2.box, key2Say, el('p', { className: 'version', textContent: `Ibercover Challenge · Versión ${G.VERSION}` }), button('Volver', () => settings.close(), 'big'));
   const gear = el('button', { type: 'button', id: 'gear2' }, $('gear').firstElementChild.cloneNode(true)); gear.setAttribute('aria-label', 'Ajustes'); gear.onclick = () => { mineLine.querySelector('small').textContent = O.nick || 'Sin elegir'; key2Say.textContent = ''; keys(); fogLine.hidden = !O.owner; fog.reset(); settings.showModal(); };
 
   // --- Menú

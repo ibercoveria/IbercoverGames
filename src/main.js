@@ -3,7 +3,7 @@
   const $ = id => document.getElementById(id), DT = 1 / 120, KEY = 'plataformas-ajustes-2';
   const el = (tag, props = {}, ...kids) => { const e = Object.assign(document.createElement(tag), props); e.append(...kids); return e; };
   let saved = {}; try { saved = JSON.parse(localStorage.getItem(KEY)) || {}; } catch { /* sin almacenamiento */ }
-  const cfg = { world: G.worlds[saved.world] ? saved.world : G.config.worldId, name: String(saved.name || ''), seen: Array.isArray(saved.seen) ? saved.seen : [], full: typeof saved.full === 'boolean' ? saved.full : undefined, points: saved.points === true }; // points: ya no hace falta enseñar la ventana de puntos al empezar
+  const cfg = { world: G.worlds[saved.world] ? saved.world : G.config.worldId, name: String(saved.name || ''), seen: Array.isArray(saved.seen) ? saved.seen : [], points: saved.points === true }; // points: ya no hace falta enseñar la ventana de puntos al empezar
   const tune = G.TUNING;
   const save = () => { try { localStorage.setItem(KEY, JSON.stringify(cfg)); } catch { /* sin almacenamiento */ } };
 
@@ -12,11 +12,11 @@
   const order = [...(G.config.route || []), ...Object.keys(G.worlds)].filter((id, i, a) => G.worlds[id] && a.indexOf(id) === i); // el menú sigue el orden de los mundos
   let rec = null, reply = null; // partida grabada, para validar la marca en el servidor
   let world, level, state, view, deck, look = { theme: null, skin: null }, mode, acc = 0, last = 0, pending = false, wonAt = 0, slow = null, warp = 1;
-  const setMode = m => { if (m !== 'play') { fingers.clear(); press(); } mode = document.body.dataset.mode = m; $('gear').setAttribute('aria-expanded', m === 'pause'); G.input.active = m === 'play'; G.input.clear(); };
+  const setMode = m => { if (m !== 'play') { fingers.clear(); press(); } mode = document.body.dataset.mode = m; $('gear').setAttribute('aria-expanded', m === 'pause'); G.input.active = m === 'play'; G.input.clear(); if (native) guard(); };
 
   const open = id => !G.online || G.online.open(id), lab = () => !!world.sandbox && (!G.online || G.online.admin); // en la versión pública, solo los administradores ven las herramientas
   // Degradado del fondo: solo lo cambia el dueño, y vale para todo el mundo (los controles están en online/pantallas.js). Los demás ni ven la opción.
-  const haze = (v = G.online?.mist ?? 100) => { view.mist = v / 100; $('mist').hidden = !G.online?.owner; $('mist').textContent = `Degradado para todos: ${v} %`; };
+  const haze = (v = G.online?.mist ?? 100) => { view.mist = v / 100; $('mist').hidden = !G.online?.owner; $('mist').textContent = `Degradado: ${v} %`; };
   function load(id) {
     world = G.worlds[id]; cfg.world = id; level = G.buildLevel(G.levels[world.levelId]); state = G.createState(level);
     const box = world.sandbox; if (!box) { look = { theme: null, skin: null }; $('boxes').setAttribute('aria-pressed', false); } // solo el mundo de prueba deja elegir
@@ -132,12 +132,22 @@
   const next = (list, id) => list[(list.indexOf(id) + 1) % list.length];
   const mute = () => { G.audio.mute(!G.audio.muted); $('mute').textContent = `Sonido: ${G.audio.muted ? 'no' : 'sí'}`; };
   const boxes = () => { view.debug = !view.debug; $('boxes').setAttribute('aria-pressed', view.debug); };
-  // Pantalla completa: en el móvil entra sola al jugar, salvo que se haya quitado desde la rueda. El navegador solo la da tras un toque
-  // y puede negarla (iPhone, o una página que incrusta el juego sin permiso); entonces la opción no aparece y se juega igual.
-  const root = document.documentElement, canFill = !!(document.fullscreenEnabled && root.requestFullscreen);
-  const fill = async on => { try { if (on) await root.requestFullscreen({ navigationUI: 'hide' }); else await document.exitFullscreen(); } catch { $('full').hidden = true; } };
-  $('full').hidden = !canFill; $('full').onclick = () => { cfg.full = !document.fullscreenElement; save(); fill(cfg.full); };
-  document.addEventListener('fullscreenchange', () => { $('full').textContent = `Pantalla completa: ${document.fullscreenElement ? 'sí' : 'no'}`; });
+  // Atrás (el botón o el gesto del móvil) retrocede un paso, como en cualquier aplicación: partida, pausa, menú y, desde el menú, salir.
+  // Las ventanas <dialog> ya se cierran solas. Sin CloseWatcher se usa el historial, que tiene que apuntarse durante un toque.
+  function goBack() {
+    if (document.body.classList.contains('fogging')) $('fogbar').querySelector('.big').click();
+    else if (mode === 'play') pause(true);
+    else if (mode === 'points' && from === 'pause') { setMode('pause'); $('resume').focus({ preventScroll: true }); }
+    else if (mode !== 'quiz' && mode !== 'menu') menu(); // con una pregunta abierta no hace nada: el tiempo corre
+  }
+  let watcher = null, undoing = false; const native = 'CloseWatcher' in globalThis, marked = () => !!history.state?.dentro;
+  function guard() {
+    const inside = mode !== 'menu';
+    if (native) { if (!inside) { watcher?.destroy(); watcher = null; } else if (!watcher) { watcher = new CloseWatcher(); watcher.onclose = () => { watcher = null; goBack(); guard(); }; } }
+    else if (inside && !marked()) history.pushState({ dentro: true }, '');
+    else if (!inside && marked() && !undoing) { undoing = true; history.back(); }
+  }
+  if (!native) { addEventListener('popstate', () => { if (undoing) undoing = false; else { goBack(); guard(); } }); addEventListener('click', () => { if (!undoing) guard(); }); }
   // Ventana de puntos: sale al empezar desde el menú hasta que se marca la casilla, y se puede consultar desde el menú y la rueda. El reloj no corre.
   let from = 'menu', opened = 0;
   const points = where => {
@@ -151,16 +161,16 @@
     if (from === 'start') view.open(); setMode('play'); document.activeElement?.blur();
   };
   $('known').onchange = e => { cfg.points = e.target.checked; save(); }; $('go').onclick = leave; $('worth').onclick = () => points('menu'); $('worth2').onclick = () => points('pause');
-  const begin = () => { play(); if (!cfg.points) points('start'); };
-  const play = () => { if (canFill && !document.fullscreenElement && (cfg.full ?? matchMedia('(pointer:coarse)').matches)) fill(true); start(); };
+  const begin = () => { start(); if (!cfg.points) points('start'); };
   // La rueda detiene la partida y enseña las opciones; la música sigue.
   const pause = on => { if (mode !== (on ? 'play' : 'pause')) return; setMode(on ? 'pause' : 'play'); if (on) $('resume').focus({ preventScroll: true }); else document.activeElement?.blur(); };
-  $('play').onclick = begin; $('again').onclick = $('restart').onclick = $('replay').onclick = play; $('exit').onclick = $('back').onclick = menu; $('ranks').onclick = () => board(world.id); $('how').onclick = () => { setMode('help'); $('ready').focus({ preventScroll: true }); }; $('ready').onclick = menu;
+  $('play').onclick = begin; $('again').onclick = $('restart').onclick = $('replay').onclick = start; $('exit').onclick = $('back').onclick = menu; $('ranks').onclick = () => board(world.id); $('how').onclick = () => { setMode('help'); $('ready').focus({ preventScroll: true }); }; $('ready').onclick = menu;
   $('skip').onclick = () => board(world.id);
   $('mute').onclick = mute; G.online?.onMist(() => haze()); $('boxes').onclick = boxes; $('gear').onclick = () => pause(mode === 'play'); $('resume').onclick = $('game').onclick = () => pause(false);
   document.addEventListener('click', e => { const b = e.target.closest('button'); if (b && e.detail && mode === 'play') b.blur(); }); // el espacio vuelve a ser correr
   $('name').addEventListener('keydown', e => { if (e.repeat && e.code === 'Space') e.preventDefault(); }); // si se llega a la meta corriendo, no llena el nombre de espacios
   addEventListener('keydown', e => {
+    if (e.code === 'Escape' && mode !== 'menu') e.preventDefault(); // la atiende este juego, no el «atrás» del navegador
     if (e.repeat || e.ctrlKey || e.metaKey || e.altKey || e.target.tagName === 'INPUT' && e.target.type !== 'checkbox') return;
     if (e.code === 'Escape' && mode === 'points') return leave();
     if (e.code === 'Escape' || e.code === 'KeyP') { if (mode === 'play' || mode === 'pause') return pause(mode === 'play'); }
@@ -208,6 +218,12 @@
   }
   const still = () => ({ x: 0, jump: false, jumpPressed: false });
   const brand = () => mode === 'menu' || mode === 'help' || (mode === 'points' && from === 'menu'); // pantallas del menú, fuera de la partida
+  // La barra de arriba del móvil (la hora y la batería) toma el color del cielo, para que la escena parezca llegar hasta el borde.
+  const bar = document.querySelector('meta[name=theme-color]'), plain = bar.content; let painted = 0;
+  function tint(now) {
+    if (now - painted < 250) return; painted = now;
+    const v = brand() || mode === 'board' ? plain : view.top || plain; if (bar.content !== v) bar.content = v;
+  }
   function frame(now) {
     if (!G.manual) {
       const dt = Math.min(.05, (now - last) / 1000 || 0); last = now;
@@ -220,6 +236,7 @@
       const x = state.player.x, z = level.zones.find(z => x < z.x1) || level.zones.at(-1);
       G.soundtrack.update(dt, z?.themeId || world.themeId, { active: !brand(), hush: state.won, done: state.won });
       if (brand() || mode === 'board') G.menu.draw(dt); else { view.wait = mode === 'points'; view.draw(state, acc / DT, mode === 'pause' || mode === 'points' && from === 'pause' ? 0 : dt, tune); hud(); }
+      tint(now);
     }
     requestAnimationFrame(frame);
   }
