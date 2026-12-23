@@ -92,13 +92,14 @@
   // Primero el loro, que espera posado en su rama a que se le vea. Al despegar se aleja hacia el cielo y deja de depender del árbol.
   const parrot = (c, w, h, t, calm) => {
     const s = parrot, { x0, W } = frame(c); if (x0 + w < W - 1) return; // una vez por fotograma, con la última copia de la capa: las anteriores quedan por debajo de la siguiente
-    const dt = t - (s.last ?? -9), HOME = 694, Y = h - 322, spots = [x0 + HOME, x0 + HOME - w]; s.last = t;
+    const dt = t - (s.last ?? -9), HOME = 660, Y = h - 322, spots = [x0 + HOME, x0 + HOME - w]; s.last = t;
     if (dt > 1 || dt < 0) { s.seen = 0; s.gone = false; s.born = t; sky.fly = sky.pass = -1; sky.done = false; s.x0 = x0; }
     const slide = slip(s, x0, w), z = calm ? 1 : pop(part(t, s.born, .45));
     const q = sky.fly < 0 ? 0 : t - sky.fly, dip = sky.fly < 0 ? 0 : Math.sin(Math.min(q, 2) * 9) * Math.exp(-q * 2.5) * .06; // la rama cede y rebota
     for (const x of spots) if (x > -200 && x < W + 80 && z > 0) {
       c.save(); c.translate(x - x0 + 84, Y + 14); c.scale(z, z); c.rotate(-dip); K.limb(c, [[0, 6], [-50, -2], [-88, -9], [-116, -26]], 15, 2, '#7a5138'); K.limb(c, [[-84, -10], [-100, -6], [-112, -8]], 6, 1.5, '#7a5138'); K.limb(c, [[-6, 1], [-50, -5], [-90, -14]], 4, 1.5, '#a8714a');
       for (const [a, b, r] of [[-116, -28, .9], [-112, -8, .1], [-104, -20, 1.7]]) { c.save(); c.translate(a, b); c.rotate(r); K.blade(c, [[4, 0], [-9, -2], [-22, 1]], 11, '#52bd62'); c.restore(); }
+      c.save(); c.rotate(dip); D.circle(c, 8, 12, 58, V.near.crown[0]); D.circle(c, 2, 2, 42, V.near.crown[1]); for (const [X, y] of [[-27, 20], [38, 4]]) { D.circle(c, X, y, 13, '#e0453f'); D.circle(c, X - 4, y - 4, 4, '#ff9a86'); K.shape(c, [[X - 5, y + 10], [X, y + 20], [X + 5, y + 10]], '#a82a34'); } c.restore(); // la rama nace dentro de la copa: el follaje tapa su arranque y solo asoma la punta
       if (sky.fly < 0) { c.translate(-84, -14); K.macaw(c, t, 0); } c.restore();
     }
     if (sky.fly < 0) {

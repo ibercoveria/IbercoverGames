@@ -15,11 +15,8 @@
   const setMode = m => { if (m !== 'play') { fingers.clear(); press(); } mode = document.body.dataset.mode = m; $('gear').setAttribute('aria-expanded', m === 'pause'); G.input.active = m === 'play'; G.input.clear(); };
 
   const open = id => !G.online || G.online.open(id), lab = () => !!world.sandbox && (!G.online || G.online.admin); // en la versión pública, solo los administradores ven las herramientas
-  // Degradado del fondo: solo lo cambia el dueño, y vale para todo el mundo. Los demás ni ven la opción.
-  const haze = () => { view.mist = G.online?.mist ?? true; $('mist').hidden = !G.online?.owner; $('mist').textContent = `Degradado del fondo para todos: ${view.mist ? 'sí' : 'no'}`; };
-  async function mist() {
-    $('mist').disabled = true; try { await G.online.setMist(!G.online.mist); haze(); } catch (e) { $('mist').textContent = e.code === 'red' ? 'Sin conexión: no se ha cambiado' : 'No se ha podido cambiar'; setTimeout(haze, 3000); } finally { $('mist').disabled = false; }
-  }
+  // Degradado del fondo: solo lo cambia el dueño, y vale para todo el mundo (los controles están en online/pantallas.js). Los demás ni ven la opción.
+  const haze = (v = G.online?.mist ?? 100) => { view.mist = v / 100; $('mist').hidden = !G.online?.owner; $('mist').textContent = `Degradado para todos: ${v} %`; };
   function load(id) {
     world = G.worlds[id]; cfg.world = id; level = G.buildLevel(G.levels[world.levelId]); state = G.createState(level);
     const box = world.sandbox; if (!box) { look = { theme: null, skin: null }; $('boxes').setAttribute('aria-pressed', false); } // solo el mundo de prueba deja elegir
@@ -160,7 +157,7 @@
   const pause = on => { if (mode !== (on ? 'play' : 'pause')) return; setMode(on ? 'pause' : 'play'); if (on) $('resume').focus({ preventScroll: true }); else document.activeElement?.blur(); };
   $('play').onclick = begin; $('again').onclick = $('restart').onclick = $('replay').onclick = play; $('exit').onclick = $('back').onclick = menu; $('ranks').onclick = () => board(world.id); $('how').onclick = () => { setMode('help'); $('ready').focus({ preventScroll: true }); }; $('ready').onclick = menu;
   $('skip').onclick = () => board(world.id);
-  $('mute').onclick = mute; $('mist').onclick = mist; G.online?.onMist(haze); $('boxes').onclick = boxes; $('gear').onclick = () => pause(mode === 'play'); $('resume').onclick = $('game').onclick = () => pause(false);
+  $('mute').onclick = mute; G.online?.onMist(() => haze()); $('boxes').onclick = boxes; $('gear').onclick = () => pause(mode === 'play'); $('resume').onclick = $('game').onclick = () => pause(false);
   document.addEventListener('click', e => { const b = e.target.closest('button'); if (b && e.detail && mode === 'play') b.blur(); }); // el espacio vuelve a ser correr
   $('name').addEventListener('keydown', e => { if (e.repeat && e.code === 'Space') e.preventDefault(); }); // si se llega a la meta corriendo, no llena el nombre de espacios
   addEventListener('keydown', e => {
@@ -231,7 +228,7 @@
   $('power-tip').hidden = G.config.boss === false;
   load(cfg.world); pressed('theme', null); setMode('menu');
   // Para pruebas: G.manual = true detiene el bucle y G.app permite avanzar a mano.
-  G.app = { tune, start, load, setTheme, setSkin, get level() { return level; }, get view() { return view; }, get state() { return state; }, tick(dt, input) { advance(dt, input); view.draw(state, 1, dt, tune, mode === 'menu'); hud(); } };
+  G.app = { haze, tune, start, load, setTheme, setSkin, get level() { return level; }, get view() { return view; }, get state() { return state; }, tick(dt, input) { advance(dt, input); view.draw(state, 1, dt, tune, mode === 'menu'); hud(); } };
   G.refresh = () => { if (mode === 'menu') load(world.id); }; // al cambiar de cuenta o abrirse un mundo
   requestAnimationFrame(frame);
 })(globalThis.G ??= {});

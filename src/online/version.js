@@ -1,2 +1,2 @@
 // Generado por herramientas/publicar.js. No editar.
-(function (G) { G.RULES = '357135355a13'; G.VERSION = '1.14'; })(globalThis.G ??= {});
+(function (G) { G.RULES = '357135355a13'; G.VERSION = '1.15'; })(globalThis.G ??= {});

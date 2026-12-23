@@ -7,7 +7,7 @@
     nick: 'Usa de 3 a 16 letras, números o espacios.', 'nick-no': 'Ese nick no se puede usar. Prueba con otro.', 'nick-usado': 'Ese nick ya está cogido. Prueba con otro.', codigo: 'Ese código no vale, ya se ha usado o ha caducado.', 'ya-admin': 'Ya eres administrador. El código sigue sin usar.', permiso: 'No tienes permiso para hacer eso.', version: 'Hay una versión nueva del juego. Ciérralo y vuelve a abrirlo.'
   };
   let c = {}; try { c = JSON.parse(localStorage.getItem(KEY)) || {}; } catch { /* sin almacenamiento */ }
-  c = { llave: c.llave || '', nick: c.nick || '', rol: c.rol || 'jugador', superados: Array.isArray(c.superados) ? c.superados : [], cola: Array.isArray(c.cola) ? c.cola : [], niebla: c.niebla !== false }; // niebla: último valor conocido del degradado del fondo, igual para todos
+  c = { llave: c.llave || '', nick: c.nick || '', rol: c.rol || 'jugador', superados: Array.isArray(c.superados) ? c.superados : [], cola: Array.isArray(c.cola) ? c.cola : [], degradado: c.degradado ?? (c.niebla === false ? 0 : 100) }; // degradado: última intensidad conocida del degradado del fondo, de 0 a 200, igual para todos
   const save = () => { try { localStorage.setItem(KEY, JSON.stringify(c)); } catch { /* sin almacenamiento */ } };
   const listeners = [], changed = () => { save(); listeners.forEach(f => f()); };
 
@@ -22,7 +22,7 @@
   const accept = yo => { c.nick = yo.nick; c.rol = yo.rol; c.superados = [...new Set([...yo.superados, ...c.cola.map(q => q.partida.world)])]; changed(); };
   const forget = () => { c.llave = ''; c.rol = 'jugador'; changed(); };
 
-  const shared = r => { if (typeof r.niebla === 'boolean' && r.niebla !== c.niebla) { c.niebla = r.niebla; save(); hazy(); } }; let hazy = () => {};
+  const shared = r => { if (Number.isInteger(r.degradado) && r.degradado !== c.degradado) { c.degradado = r.degradado; save(); hazy(); } }; let hazy = () => {};
 
   let sending = null;
   // Envía las marcas pendientes, en orden. Devuelve el resultado de cada una por su id y, si se corta, el motivo en stop.
@@ -57,7 +57,7 @@
       let done = await flush(); if (!done[id] && !done.stop) done = await flush(); // por si ya había un envío en marcha
       return done[id] || { ok: false, text: TEXT[done.stop] || TEXT.red };
     },
-    get mist() { return c.niebla; }, onMist(f) { hazy = f; }, async setMist(niebla) { shared(await call('ajustar', { niebla })); }, // para todo el mundo; solo el dueño
+    get mist() { return c.degradado; }, onMist(f) { hazy = f; }, async setMist(degradado) { shared(await call('ajustar', { degradado })); }, // para todo el mundo; solo el dueño
     async sync() { call('ajustes').then(shared, () => { /* sin conexión: vale el último conocido */ }); if (!c.llave) return; try { accept((await call('yo')).yo); await flush(); } catch (e) { if (e.code === 'sesion') forget(); } },
     async code(para) { return (await call('codigo', { para })).codigo; },
     async invite() { return (await call('invitar')).codigo; }, // código de administrador para otra persona

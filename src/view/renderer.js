@@ -98,13 +98,13 @@
       hz.setTransform(1, 0, 0, 1, 0, 0); hz.clearRect(0, 0, w4, h4); hz.scale(.25, .25);
       const base = L.groundY - maxY + (maxY - cy) * .3 * LIFT, top = base - 620, end = base + 220, B = 620 / 840;
       for (const [k, seen] of list) {
-        const m = k.theme.palette.mist, g = hz.createLinearGradient(0, top, 0, end);
-        for (const [q, v] of [[0, .1], [.3 * B, .3], [.6 * B, .68], [.85 * B, 1], [B, .95], [1, .25]]) g.addColorStop(q, `rgba(${m.color},${m.alpha * v})`);
+        const m = k.theme.palette.mist, much = Math.min(1, m.alpha * R.mist), g = hz.createLinearGradient(0, top, 0, end);
+        for (const [q, v] of [[0, .1], [.3 * B, .3], [.6 * B, .68], [.85 * B, 1], [B, .95], [1, .25]]) g.addColorStop(q, `rgba(${m.color},${much * v})`);
         hz.globalAlpha = seen; hz.fillStyle = g; hz.fillRect(0, 0, view.w + 4, view.h + 4);
         if (!k.puff) { const p = k.puff = document.createElement('canvas'), x = p.getContext('2d'); p.width = p.height = 128; const r = x.createRadialGradient(64, 64, 0, 64, 64, 64); for (const [q, v] of [[0, 1], [.35, .72], [.7, .22], [1, 0]]) r.addColorStop(q, `rgba(${m.color},${v})`); x.fillStyle = r; x.fillRect(0, 0, 128, 128); }
         for (const [x0, y, w, h, v, a] of [[0, 40, 1100, 210, 9, .5], [620, 120, 900, 190, -6, .4], [1240, 60, 1200, 240, 7, .5], [1800, 150, 860, 180, -8, .35]]) { // bancos que se deslizan despacio, a su ritmo
           const span = Math.max(2400, view.w + 1200), x = (((x0 - cx * .22 + (calm ? 0 : t * v)) % span) + span) % span - 1200;
-          hz.globalAlpha = seen * a * Math.min(1, m.alpha * 1.6); for (const q of [x, x + span]) if (q < view.w && q + w > 0) hz.drawImage(k.puff, q, base - y - h / 2, w, h);
+          hz.globalAlpha = seen * a * Math.min(1, much * 1.6); for (const q of [x, x + span]) if (q < view.w && q + w > 0) hz.drawImage(k.puff, q, base - y - h / 2, w, h);
         }
       }
       c.drawImage(haze, 0, 0, w4 * 4, h4 * 4);
@@ -124,7 +124,7 @@
 
     const R = {
       dim: 0, // 1: la escena se apaga alrededor del protagonista mientras hay una pregunta
-      mist: true, // la niebla que separa el fondo del plano de juego
+      mist: 1, // intensidad de la niebla que separa el fondo del plano de juego: 0, sin ella; 1, la de cada tema
       wait: false, // hay una ventana delante de la partida: las animaciones de una sola vez no empiezan
       debug: false, camera: () => last, resetCamera() { decorAt.length = 0; cam.reset(); scenery.reset(); fight?.reset(); for (const k of kits.values()) k.born.length = 0; }, open() { if (!calm) iris = 1; },
       get theme() { return G.themes[zones[here].id]; },

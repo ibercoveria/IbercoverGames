@@ -67,7 +67,10 @@ const acciones = {
   },
   // Ajustes que valen para todo el mundo: los lee cualquiera y los cambia el dueño.
   ajustes: () => db('juego_ajustes', {}),
-  ajustar({ niebla }, { huella }) { if (typeof niebla !== 'boolean') throw new Fallo('formato'); return db('juego_ajustar', { p_huella: huella, p_niebla: niebla }); },
+  ajustar({ degradado, niebla }, { huella }) { // niebla: sí o no, de la 1.14 y anteriores
+    const v = typeof niebla === 'boolean' ? (niebla ? 100 : 0) : degradado; if (!Number.isInteger(v) || v < 0 || v > 200) throw new Fallo('formato');
+    return db('juego_ajustar', { p_huella: huella, p_degradado: v });
+  },
   borrar: (_, { huella }) => db('juego_borrar', { p_huella: huella }),
   jugadores: ({ busca }, { huella }) => db('juego_jugadores', { p_huella: huella, p_busca: llano(String(busca ?? '').slice(0, 40)) }),
   cambiar: ({ jugador, admin, oculto }, { huella }) => db('juego_cambiar', { p_huella: huella, p_jugador: uuid(jugador), p_admin: typeof admin === 'boolean' ? admin : null, p_oculto: typeof oculto === 'boolean' ? oculto : null })
