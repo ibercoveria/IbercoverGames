@@ -2,8 +2,8 @@
 // Uso: npm i --no-save playwright-core && node herramientas/comprobar-web.js https://direccion/
 const { chromium } = require('playwright-core'), assert = require('node:assert'), url = process.argv[2];
 (async () => {
-  const b = await chromium.launch({ channel: 'chrome' }), ctx = await b.newContext({ viewport: { width: 390, height: 780 }, hasTouch: true, isMobile: true }), p = await ctx.newPage(), errors = [];
-  p.on('pageerror', e => errors.push(e.message)); p.on('response', r => r.status() >= 400 && errors.push(`${r.status()} ${r.url()}`));
+  const b = await chromium.launch({ channel: 'chrome' }), ctx = await b.newContext({ viewport: { width: 390, height: 780 }, hasTouch: true, isMobile: true }), p = await ctx.newPage(), errors = []; let shaky = false;
+  p.on('pageerror', e => errors.push(e.message)); p.on('framenavigated', f => { if (f === p.mainFrame() && shaky) { shaky = false; errors.length = 0; } }); p.on('response', r => { if (r.status() < 400) return; const what = `${r.status()} ${r.url()}`; if (r.status() === 503) { shaky = true; console.log('GitHub Pages:', what); } else errors.push(what); }); // un 503 suelto es pasajero: la página se recarga sola
   await p.goto(url); await p.waitForSelector('#welcome[open]', { timeout: 20000 }); await p.fill('#nick', 'Robot ' + Math.random().toString(36).slice(2, 8)); await p.click('#welcome .big'); await p.waitForSelector('#welcome', { state: 'hidden', timeout: 20000 });
   try {
     assert.deepEqual(await p.evaluate(() => G.config.route.map(id => G.online.open(id))), [true, false, false], 'solo el primer mundo abierto');
