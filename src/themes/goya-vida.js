@@ -38,6 +38,7 @@
     if ((t + (o.seed || 0)) % 3.9 < .12) for (const x of [5, 16]) K.blade(c, [[x - 4, -134], [x, -132], [x + 4, -134]], 2.4, '#2b1a14'); else for (const x of [5, 16]) { D.ellipse(c, x, -134, 3.8, 5, '#fff'); D.ellipse(c, x + 1, -133.6, 2.2, 3.4, '#2b1a14'); D.circle(c, x + 1.6, -135, .9, '#fff'); if (o.skirt) K.blade(c, [[x - 4, -138], [x, -140.4], [x + 4.4, -138.6]], 2, '#2b1a14'); }
     K.blade(c, [[6, -118.6], [11, -116.6], [15, -119]], 2.1, o.skirt ? '#c8344a' : '#8c3b34'); for (const x of [4, 17]) K.blade(c, [[x - 5, -142], [x, -145], [x + 4.6, -142.6]], 2.8, o.brow || '#4a2f26'); o.hair(c); c.restore(); arm(15, o.hand || [28, -62], 1, o.coat);
   };
+  S.persona = persona;
   const letrero = (c, a, b, y = 24) => { const w = Math.max(a.length * 9.4, (b || '').length * 7.6) + 26; D.round(c, -w / 2, -y - (b ? 20 : 10), w, b ? 42 : 24, 4, '#b98a4e'); D.round(c, -w / 2 + 3, -y - (b ? 17 : 7), w - 6, b ? 36 : 18, 3, '#f6e3b4'); texto(c, a, 0, -y - (b ? 7 : -2), 14, '#5b2410'); if (b) texto(c, b, 0, -y + 9, 11.5, '#7a4a2c', 600); };
   const rotulo = (c, x, a, b) => { c.save(); c.translate(x, 0); for (const k of [-24, 24]) K.limb(c, [[k, -24], [k, 2]], 5, 4, '#6b3a18'); letrero(c, a, b, 36); c.restore(); };
   // La madre mece la cuna: aquí nace.

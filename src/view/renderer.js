@@ -28,10 +28,10 @@
     }
     function paintLayer(k) { // pinta la siguiente capa pendiente, empezando por las nubes; false si ya están todas
       const air = !k.air && k.theme.air, i = air ? -1 : k.layers.length, l = air || k.theme.layers[i]; if (!l) return false;
-      const res = Math.min(1.5, view.k), cv = document.createElement('canvas'); cv.width = Math.ceil(LW * res); cv.height = Math.ceil(LH * res);
-      const x = cv.getContext('2d'); x.scale(cv.width / LW, cv.height / LH); l.paint(x, LW, LH, D.rng(i * 31 + 7));
+      const lw = l.width || LW, res = Math.min(1.5, view.k), cv = document.createElement('canvas'); cv.width = Math.ceil(lw * res); cv.height = Math.ceil(LH * res);
+      const x = cv.getContext('2d'); x.scale(cv.width / lw, cv.height / LH); l.paint(x, lw, LH, D.rng(i * 31 + 7));
       if (air) k.air = { cv, p: l.parallax, drift: l.drift || 0 };
-      else k.layers.push({ cv, enter: l.enter, p: l.parallax, shift: l.shift || 0, fill: l.fill, live: l.live, stay: l.stay, grow: l.grow, floor: l.floor, born: k.born }); return true;
+      else k.layers.push({ cv, w: lw, solid: l.solid, exit: l.exit, enter: l.enter, p: l.parallax, shift: l.shift || 0, fill: l.fill, live: l.live, stay: l.stay, grow: l.grow, floor: l.floor, born: k.born }); return true;
     }
     // Adelanta una capa por fotograma de las zonas vecinas y libera las que quedan lejos.
     function warm() {
@@ -52,15 +52,17 @@
         c.globalAlpha = alpha; for (; x < view.w; x += LW) c.drawImage(l.cv, x, y, LW + .6, LH);
       };
       // Dibujo de una capa. clear: de 0 a 1, cuánto se ve sin nada de la otra escena por delante. sunk: cuánto está hundida; alive: opacidad de lo que se mueve en ella; growing: cuánto ha crecido.
-      const art = (l, i, { sunk = 0, alpha = 1, alive = 1, growing = 1, clear = 1 } = {}) => {
+      // solid: la capa entra y sale entera por el suelo, sin transparencias. exit: sale con su propia animación. w: cada cuánto se repite.
+      const art = (l, i, { sunk = 0, alpha = 1, alive = 1, growing = 1, clear = 1, leaving = false } = {}) => {
         const base = drop(l), vivo = growing < 1 && l.grow; if (sunk >= 1 || base <= 0) return;
         // enter: la capa se construye sola, una vez por partida, cuando ya no le tapa nada de la escena anterior.
         if (l.enter && clear > .4) l.born[i] ??= t; const made = !l.enter || calm || vivo ? 1 : l.born[i] === undefined ? 0 : (t - l.born[i]) / l.enter.time;
         c.save(); if (sunk > 0) { c.beginPath(); c.rect(0, 0, view.w, base + 1); c.clip(); }
-        const seen = vivo ? 1 : alpha * (1 - ease((sunk - .5) / .5)); let x = -((cx * l.p + l.shift) % LW); if (x > 0) x -= LW;
-        for (; x < view.w; x += LW) {
-          const y = base - LH + sunk * LH * .8; c.globalAlpha = seen; if (vivo) { c.save(); c.translate(x, y); l.grow(c, LW, LH, growing, calm ? 0 : t, D.rng(i * 31 + 7), l.cv); c.restore(); } else if (made < 1) { c.save(); c.translate(x, y); l.enter.draw(c, LW, LH, made, t, l.cv, { top: -y, bottom: view.h - y }); c.restore(); } else c.drawImage(l.cv, x, y, LW + .6, LH);
-          const still = l.stay ? 1 : alive; if (l.live && growing === 1 && still > 0) { c.save(); c.globalAlpha = seen * still; c.translate(x, y); l.live(c, LW, LH, calm ? 0 : t, !!calm, { top: -y, bottom: view.h - y, clear, hero: hero - x, made }); c.restore(); } // lo que se mueve en esa capa
+        const w = l.w, seen = vivo ? 1 : l.solid ? alpha : alpha * (1 - ease((sunk - .5) / .5)); let x = -((cx * l.p + l.shift) % w); if (x > 0) x -= w;
+        for (; x < view.w; x += w) {
+          if (leaving && l.exit && sunk > 0) { c.globalAlpha = 1; c.save(); c.translate(x, base - LH); l.exit(c, w, LH, sunk, calm ? 0 : t); c.restore(); continue; }
+          const y = base - LH + sunk * LH * (l.solid ? 1 : .8); c.globalAlpha = seen; if (vivo) { c.save(); c.translate(x, y); l.grow(c, w, LH, growing, calm ? 0 : t, D.rng(i * 31 + 7), l.cv); c.restore(); } else if (made < 1) { c.save(); c.translate(x, y); l.enter.draw(c, w, LH, made, t, l.cv, { top: -y, bottom: view.h - y }); c.restore(); } else c.drawImage(l.cv, x, y, w + .6, LH);
+          const still = l.stay || l.solid ? 1 : alive; if (l.live && growing === 1 && still > 0) { c.save(); c.globalAlpha = seen * still; c.translate(x, y); l.live(c, w, LH, calm ? 0 : t, !!calm, { top: -y, bottom: view.h - y, clear, hero: hero - x, made }); c.restore(); } // lo que se mueve en esa capa
         }
         c.restore();
       };
@@ -79,7 +81,7 @@
       const sunk = i => ease((u - .3 - i * .04) / .45), alive = B && !grow ? 1 - ease((u - .1) / .35) : 1, clear = grow || !B ? 1 : sunk(A.layers.length - 1);
       for (let i = 0; i < n; i++) {
         const a = A.layers[i], b = B?.layers[i];
-        if (a && !(grow && b?.grow)) art(a, i, B && !grow ? { sunk: sunk(i), alive, clear: alive } : {});
+        if (a && !(grow && b?.grow)) art(a, i, B && !grow ? { sunk: sunk(i), alive, clear: alive, leaving: true } : {});
         if (b) art(b, i, grow ? { alpha: k, growing: u } : { sunk: 1 - ease((u - .02 - i * .05) / .5), clear });
         if (a) under(A, i, 1); if (b) under(B, i, k);
       }
