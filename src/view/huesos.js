@@ -3,7 +3,7 @@
 // No toca la simulación: solo dibuja.
 (function (G) {
   const D = G.draw, K = G.trazo, HUESO = '#fffdf6', NEGRO = '#0b0910';
-  const TIEMPO = .95, LADO = 220, ALTO = 240, BASE = 200; // segundos del efecto y medidas del lienzo de la silueta
+  const TIEMPO = .6, LADO = 220, ALTO = 240, BASE = 200; // segundos del efecto y medidas del lienzo de la silueta
   const mid = (a, b, k = .5) => [a[0] + (b[0] - a[0]) * k, a[1] + (b[1] - a[1]) * k];
   // Hueso: caña que se estrecha en el centro y dos cabezas en cada punta.
   const hueso = (c, a, b, w) => {
@@ -56,7 +56,7 @@
   }
 
   const PIES = [[[-14, 3, .25], [15, 3, -.25]], [[-12, 0, .5], [17, -1, -.55]]]; // piernas abiertas, que se agitan
-  const CAMBIA = .4, LISTO = .78; // segundos entre los que el esqueleto encoge
+  const CAMBIA = .12, LISTO = .5; // segundos entre los que el esqueleto encoge
   const hojas = [];
   // Silueta de una figura, en su propio lienzo.
   function silueta(n, draw, pose, s) {
@@ -70,8 +70,8 @@
 
   G.bones = {
     time: TIEMPO, figura,
-    // ¿Se ve el esqueleto en el segundo q? Si muere, entre medias asoma dos veces el personaje. Si encoge, no vuelve a verse en color hasta que ya es pequeño.
-    on: (q, calm, shrink) => calm || shrink || !((q > .2 && q < .29) || (q > .47 && q < .56)),
+    // ¿Se ve el esqueleto en el segundo q? Si muere, entre medias asoma una vez el personaje. Si encoge, no vuelve a verse en color hasta que ya es pequeño.
+    on: (q, calm, shrink) => calm || shrink || !(q > .25 && q < .33),
     // Cuánto ha encogido en el segundo q, de 0 a 1, sin tirones.
     shrunk: q => { const k = Math.max(0, Math.min(1, (q - CAMBIA) / (LISTO - CAMBIA))); return k * k * (3 - 2 * k); },
     pose: (p, q, calm) => ({ t: p.t, phase: 0, speed: 0, air: calm || Math.floor(q / .09) % 2 ? .001 : -.001, lean: 0, blink: false, grounded: false, crouch: false, cast: 0, big: p.big, feet: PIES[Math.floor(q / .09) % 2 && !calm ? 1 : 0], anim: 'jump', theme: p.theme }),
@@ -79,7 +79,8 @@
     draw(c, skin, was, next, pose, q, calm = false) {
       const A = figura(skin, was), B = next && figura(skin, next), k = B ? G.bones.shrunk(q) : 0, m = c.getTransform(), s = Math.min(6, Math.max(1, Math.hypot(m.a, m.b) * A.z));
       const JA = FIGURAS[A.tipo](pose.air < 0, pose.feet), JB = B && FIGURAS[B.tipo](pose.air < 0, pose.feet), J = k > 0 ? mezcla(JA, JB, k) : JA, z = B ? mezcla(A.z, B.z, k) : A.z;
-      const n = calm ? 0 : Math.floor(q / .045), o = { x: n % 2 ? .7 : -.7, y: n % 3 ? 0 : -1.2, boca: calm ? 2 : n % 2 ? 1 : 4, guino: !!skin.wink };
+      const v = calm ? 0 : Math.sin(q * 48), o = { x: v * .7, y: -.5 + v * .5, boca: 2.5 - v * 1.5, // tiembla de forma continua, sin saltos
+         guino: !!skin.wink };
       // La silueta que llega nace del tamaño de la cabeza que hay y crece desde ella; la que se va encoge hasta quedar tapada.
       const sombra = (i, F, sx, sy, dy, alpha = 1) => { const v = silueta(i, F.draw, { ...pose, big: F.tipo !== 'pequeno' }, s); c.save(); c.translate(0, dy); c.scale(sx, sy); c.globalAlpha *= alpha; for (const [a, b] of [[0, 0], [.7, 0], [-.7, 0], [0, .7], [0, -.7]]) c.drawImage(v, a - LADO / 2, b - BASE, LADO, ALTO); c.restore(); };
       const cabeza = J.craneo[1], otra = B && A.tipo !== B.tipo; c.save(); c.scale(z, z);

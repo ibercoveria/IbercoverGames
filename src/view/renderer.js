@@ -286,7 +286,7 @@
         const light = th(px).light;
         if (light) { c.globalCompositeOperation = 'lighter'; D.glow(c, px, py - 34, light.radius, light.color, light.alpha); c.globalCompositeOperation = 'source-over'; }
         if (ray !== null) {
-          const { was, next } = R.blow, hop = calm ? 0 : 12 * Math.sin(Math.PI * Math.min(1, ray / G.bones.time)) ** .6, jit = calm ? 0 : Math.floor(ray / .045) % 2 ? 1.8 : -1.8, k = 1 - Math.min(1, ray / .3);
+          const { was, next } = R.blow, hop = calm ? 0 : 12 * Math.sin(Math.PI * Math.min(1, ray / G.bones.time)) ** .6, jit = calm ? 0 : Math.sin(ray * 48) * 1.6, k = 1 - Math.min(1, ray / .3);
           const f = G.bones.figura(skin, was), q = G.bones.pose({ t, big: f.tipo !== 'pequeno', theme: zones[here].id }, ray, calm), tall = lerp(was.big ? 1 : 0, (next || was).big ? 1 : 0, G.bones.shrunk(ray));
           D.glow(c, px, py - lerp(38, 60, tall), lerp(84, 120, tall), '255,246,214', .3 + .35 * k); // resplandor claro: separa la silueta de los fondos oscuros
           at(px + jit, py - hop, () => { c.scale(p.facing, 1); if (G.bones.on(ray, calm, !!next)) G.bones.draw(c, skin, was, next, q, ray, calm); else { c.scale(f.z, f.z); f.draw(c, q); } });
