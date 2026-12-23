@@ -31,7 +31,7 @@
       const lw = l.width || LW, res = Math.min(1.5, view.k), cv = document.createElement('canvas'); cv.width = Math.ceil(lw * res); cv.height = Math.ceil(LH * res);
       const x = cv.getContext('2d'); x.scale(cv.width / lw, cv.height / LH); l.paint(x, lw, LH, D.rng(i * 31 + 7));
       if (air) k.air = { cv, p: l.parallax, drift: l.drift || 0 };
-      else k.layers.push({ cv, w: lw, solid: l.solid, exit: l.exit, enter: l.enter, p: l.parallax, shift: l.shift || 0, fill: l.fill, live: l.live, stay: l.stay, grow: l.grow, floor: l.floor, born: k.born }); return true;
+      else k.layers.push({ cv, w: lw, solid: l.solid, exit: l.exit, enter: l.enter, p: l.parallax, shift: l.shift || 0, fill: l.fill, live: l.live, stay: l.stay, grow: l.grow, floor: l.floor, tide: l.tide, born: k.born }); return true;
     }
     // Adelanta una capa por fotograma de las zonas vecinas y libera las que quedan lejos.
     function warm() {
@@ -40,6 +40,7 @@
       for (const id of near) if (paintLayer(kit(id))) return;
     }
 
+    const level = u => ease((u - .12) / .68); // cuánto ha bajado el agua en un cambio de escena, de 0 (llena) a 1 (vacía)
     // Fondo. Entre dos zonas (u de 0 a 1) el cielo y el suelo pasan de uno a otro durante todo el cambio, y capa a capa las de B
     // emergen por delante antes de que las de A se hundan detrás: así nunca queda el suelo solo. Si B indica morphFrom: A (mismos
     // dibujos con otros colores), cada capa se transforma en el sitio: la que trae grow se dibuja creciendo y las demás se funden.
@@ -80,11 +81,19 @@
       const n = Math.max(A.layers.length, B ? B.layers.length : 0); sky(A, 1); if (B) sky(B, k); R.top = [A, B || A].map(q => parseInt(q.theme.palette.sky[0].slice(1), 16)); R.top = '#' + [16, 8, 0].map(s => Math.round((R.top[0] >> s & 255) * (1 - k) + (R.top[1] >> s & 255) * k).toString(16).padStart(2, '0')).join(''); // color de lo más alto del cielo, para la barra del móvil
       clouds(A, B ? 1 - ease((u - .5) / .5) : 1); if (B) clouds(B, ease(u / .5));
       const sunk = i => ease((u - .3 - i * .04) / .45), alive = B && !grow ? 1 - ease((u - .1) / .35) : 1, clear = grow || !B ? 1 : sunk(A.layers.length - 1);
+      const front = A.layers.length - 1, ebb = B && !grow && A.layers[front].tide && !B.layers.at(-1).tide; // tide: la capa de delante es agua y, al salir de la escena, baja en vez de fundirse
       for (let i = 0; i < n; i++) {
         const a = A.layers[i], b = B?.layers[i];
         if (a && !(grow && b?.grow)) art(a, i, B && !grow ? { sunk: sunk(i), alive, clear: alive, leaving: true } : {});
         if (b) art(b, i, grow ? { alpha: k, growing: u } : { sunk: 1 - ease((u - .02 - i * .05) / .5), clear });
-        if (a) under(A, i, 1); if (b) under(B, i, k);
+        if (a && !(ebb && i === front)) under(A, i, B && !b ? 1 - k : 1); if (b) under(B, i, k); // la capa de más que tenga A se va fundiendo: si no, taparía el suelo de B hasta el final y desaparecería de golpe
+      }
+      if (ebb) { // el agua baja, con su oleaje arriba, y va dejando a la vista el suelo de B
+        const l = A.layers[front], base = drop(l), depth = view.h - base, low = level(u) * (depth + 24); if (depth > 0) {
+          c.save(); c.globalAlpha = 1; c.beginPath(); c.rect(0, base - 1, view.w, depth + 1); c.clip(); under(B, B.layers.length - 1, 1); c.translate(0, low); under(A, front, 1); c.globalAlpha = Math.min(1, low / 12);
+          for (let x = -(((cx * l.p + l.shift) % l.w + l.w) % l.w); x < view.w; x += l.w) { c.save(); c.translate(x, base); l.tide(c, l.w, calm ? 0 : t); c.restore(); }
+          c.restore();
+        }
       }
       c.globalAlpha = 1;
     }
@@ -288,7 +297,17 @@
         } else trail = null;
 
         // Agua en los huecos de los escenarios que la tienen, por delante de las barcas y de quien se cae
-        for (const q of holes) if (q.x1 > cx && q.x0 < cx + view.w) { const k = [th(q.x0 - 1), th(q.x1 + 1)].find(e => e.entities.water), W = k?.entities.water; if (W) at(q.x0, L.groundY, () => W(c, k.palette, q.x1 - q.x0, cy + view.h - L.groundY + 20, calm ? 0 : t, s.movers.map((m, i) => ({ x: lerp(m.px, m.x, a) - q.x0, y: m.y, w: L.movers[i].w })).filter(b => b.y === L.groundY && b.x > -b.w && b.x < q.x1 - q.x0))); }
+        // Con tide en el tema, baja a la vez que se va su escena ('out') o sube cuando llega ('in'). Donde navega una barca, siempre está llena.
+        const ebbed = ({ id }, i) => {
+          const way = kit(id).theme.tide, from = A.id === id, to = B?.id === id; if (!way || (from && (to || !B))) return 0;
+          if (from) return way === 'out' ? level(u) : 0; if (to) return way === 'in' ? 1 - level(u) : 0;
+          return way === (now.a > i ? 'out' : 'in') ? 1 : 0;
+        };
+        for (const q of holes) if (q.x1 > cx && q.x0 < cx + view.w) {
+          const x = [q.x0 - 1, q.x1 + 1].find(e => th(e).entities.water); if (x === undefined) continue;
+          const e = th(x), w = q.x1 - q.x0, h = cy + view.h - L.groundY + 20, i = zoneAt(x), low = L.movers.some(m => m.ay === L.groundY && Math.min(m.ax, m.bx) < q.x1 && Math.max(m.ax, m.bx) + m.w > q.x0) ? 0 : ebbed(zones[i], i) * h; if (low >= h) continue;
+          at(q.x0, L.groundY, () => { if (low) { c.beginPath(); c.rect(0, 0, w, h); c.clip(); c.translate(0, low); } e.entities.water(c, e.palette, w, h, calm ? 0 : t, s.movers.map((m, i) => ({ x: lerp(m.px, m.x, a) - q.x0, y: m.y, w: L.movers[i].w })).filter(b => b.y === L.groundY && b.x > -b.w && b.x < w)); });
+        }
 
         // Viento: por delante de todo, solo dentro de su tramo
         for (const d of L.winds) {

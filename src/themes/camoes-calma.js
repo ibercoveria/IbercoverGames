@@ -57,7 +57,7 @@
     c.save(); c.globalCompositeOperation = 'lighter'; c.globalAlpha *= .5 + Math.sin(t * .7) * .04; c.drawImage(frame, -160, -188, 320, 376); c.globalAlpha *= 1.5; c.beginPath(); c.ellipse(0, 0, 108, 135, 0, 0, D.TAU); c.clip(); joao(c, t); c.restore();
   };
   G.registerTheme('camoes-calma', {
-    name: 'Mar en calma', defaultSkin: 'camoes',
+    name: 'Mar en calma', defaultSkin: 'camoes', tide: 'out',
     entities: { ...K.entities, mover: (c, P, w, h, t) => K.caravel(c, w, h, { roll: Math.sin(t) * .012, hull: '#a8623c', hullD: '#54304a', trim: '#e3a86a', deck: P.moverLight, sail: '#e9ecff', sailD: '#bcc6ef', cross: '#d2476a', mast: '#6a4350' }), water: K.water(['#3d4f9e', '#1c2660', '#6d80cb', '#dfe7ff']), enemy: G.themes['camoes-mar'].entities.enemy },
     palette: {
       ink: '#101a38', sky: ['#1b2458', '#3a4a8f', '#8d9bd0'], abyss: '22,34,86',

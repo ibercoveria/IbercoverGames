@@ -171,7 +171,7 @@ for (const k of [-1, 1]) { // lambrequines: hojas rojas y doradas que se rizan h
     }));
   };
   G.registerTheme('camoes-rio', {
-    name: 'Ríos neblinosos', defaultSkin: 'camoes', entities: { ...K.entities,
+    name: 'Ríos neblinosos', defaultSkin: 'camoes', tide: 'out', entities: { ...K.entities,
       ledge(c, P, w) { D.round(c, 0, 0, w, 22, 11, P.ledgeDark); D.round(c, 0, -3, w, 18, 9, P.ledge); D.round(c, 10, 1, w - 20, 4, 2, P.ledgeLight); for (const x of [10, w - 10]) { D.circle(c, x, 5, 7, P.ledgeLight); D.circle(c, x, 5, 3.5, P.ledgeDark); } },
       mover(c, P, w, h) { // barca de remos: proa y popa levantadas, banco, remo y farol. Se pisa en y = 0
         const m = w / 2;

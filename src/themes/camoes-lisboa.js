@@ -37,7 +37,7 @@
         [[330, .6, -16], [1180, .7, -22], [1560, .5, -13]].forEach(([x, s, v], i) => K.sail(c, w, i, x, v, h - 34, t, .045, 3, () => K.boat(c, s, '#7a4526', '#fff6e4')));
         K.sail(c, w, 5, 820, -9, h - 30, t, .025, 3, () => K.ship(c, .74, '#8a5230', '#fff8ea', '#e2574c', '#e0a86f'));
       } },
-      { parallax: .5, fill: '#2f7aa8', floor: K.scatter(3, 90, ['#3a88b5', '#276c98', '#8cc7de'], (P, x, y, s, r, i) => { K.wavelet(P[i % 7 ? i % 2 : 2], x, y, (50 + r() * 70) * s, 5 * s); }), paint(c, w, h) { K.waves(c, w, h, h - 12, 14, 14, '#3784b2', '#c9ecf8'); for (const x of [120, 210, 760, 850, 1380, 1470]) K.wrap(c, w, x, () => { D.round(c, 0, h - 74, 20, 90, 6, '#6b3d22'); D.round(c, 0, h - 74, 13, 90, 6, '#8f5630'); D.round(c, -3, h - 60, 26, 8, 3, '#e6cfa0'); }); } }
+      { parallax: .5, fill: '#2f7aa8', tide: (c, w, t) => { c.translate(0, Math.sin(t * 1.6) * 2); K.waves(c, w, 14, 3, 14, 11, '#3784b2', '#c9ecf8'); }, floor: K.scatter(3, 90, ['#3a88b5', '#276c98', '#8cc7de'], (P, x, y, s, r, i) => { K.wavelet(P[i % 7 ? i % 2 : 2], x, y, (50 + r() * 70) * s, 5 * s); }), paint(c, w, h) { K.waves(c, w, h, h - 12, 14, 14, '#3784b2', '#c9ecf8'); for (const x of [120, 210, 760, 850, 1380, 1470]) K.wrap(c, w, x, () => { D.round(c, 0, h - 74, 20, 90, 6, '#6b3d22'); D.round(c, 0, h - 74, 13, 90, 6, '#8f5630'); D.round(c, -3, h - 60, 26, 8, 3, '#e6cfa0'); }); } }
     ],
     props: [
       { every: 6, paint(c) { D.round(c, -21, -46, 42, 48, 12, '#8a4a22'); D.round(c, -21, -46, 32, 48, 12, '#b86a34'); for (const y of [-38, -14]) D.round(c, -23, y, 46, 7, 3, '#5a6474'); } },

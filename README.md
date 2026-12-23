@@ -123,6 +123,8 @@ Sin `drawBig`, el protagonista pequeño se amplía al crecer.
 Cuadros con movimiento: `src/themes/goya-cuadros.js` reúne las figuras inspiradas en cuadros y estampas de Goya (el pelele, la cometa, las majas del balcón, el coloso...). Cada escenario las coloca en el `live` de una capa con `K.spread`. El marco del cuadro de preguntas se dibuja con `herramientas/marco.js` y se guarda en `assets/goya/`.
 Una capa se repite cada 1800 px. Si dibuja un edificio único, `width` (por ejemplo 3000) evita que se vea dos veces en pantallas anchas; hay que rellenar todo ese ancho. Con `solid: true` la capa entra y sale entera por el suelo, sin transparentarse, y con `exit(c, w, h, k, t)` se marcha con su propia animación (`k` de 0 a 1; con `k = 0` debe coincidir con `paint`).
 
+Agua al cambiar de escena: el agua de los huecos no desaparece de golpe, baja con la escena que se va o sube con la que llega. Si el agua es el suelo de la capa de delante, esa capa lleva `tide(c, w, t)`, que pinta el oleaje de su superficie en `y = 0` mientras baja (ejemplo: `camoes-lisboa.js`). Si es `entities.water`, el tema lleva `tide: 'out'` (baja al salir) o `tide: 'in'` (sube al llegar); los huecos donde navega una barca siguen llenos. Sin `tide`, el agua se queda como estaba.
+
 ## Marca
 - `assets/icono/`: icono de la aplicación (el rayo) para la pestaña, Android (`icono-*` y `icono-relleno-*`, que el sistema recorta) e iPhone. `manifest.json` permite instalar el juego en el móvil cuando esté en su propia web con https. `src/view/splash.js` es la pantalla de inicio: el logo «Ibercover Challenge», con el rayo, se transforma en el de Ibercover Studio.
 - `assets/`: logo para fondo oscuro, símbolo, textura de hexágonos y tipografías.

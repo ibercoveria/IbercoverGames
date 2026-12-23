@@ -22,7 +22,7 @@
     }
   };
   G.registerTheme('camoes-mar', {
-    name: 'Mar embravecido', defaultSkin: 'camoes', entities: { ...K.entities,
+    name: 'Mar embravecido', defaultSkin: 'camoes', tide: 'in', entities: { ...K.entities,
       mover(c, P, w, h, t) { K.caravel(c, w, h, { roll: Math.sin(t * 1.5) * .022, hull: '#a0552c', hullD: '#5a2c1a', trim: '#e0a05a', deck: P.moverLight, sail: '#f6ecd4', sailD: '#dccba6', cross: '#d8344a', mast: '#6b3a20' }); },
       water: K.water(['#1d5f78', '#123e5c', '#4f9db0', '#eefbff']),
       enemy(c, P, t, dead) { // cangrejo

@@ -164,7 +164,7 @@
   const begin = () => { start(); if (!cfg.points) points('start'); };
   // La rueda detiene la partida y enseña las opciones; la música sigue.
   const pause = on => { if (mode !== (on ? 'play' : 'pause')) return; setMode(on ? 'pause' : 'play'); if (on) $('resume').focus({ preventScroll: true }); else document.activeElement?.blur(); };
-  $('play').onclick = begin; $('again').onclick = $('restart').onclick = $('replay').onclick = start; $('exit').onclick = $('back').onclick = menu; $('ranks').onclick = () => board(world.id); $('how').onclick = () => { setMode('help'); $('ready').focus({ preventScroll: true }); }; $('ready').onclick = menu;
+  $('play').onclick = begin; $('again').onclick = $('restart').onclick = $('replay').onclick = start; $('exit').onclick = $('back').onclick = $('home').onclick = menu; $('ranks').onclick = () => board(world.id); $('how').onclick = () => { setMode('help'); $('ready').focus({ preventScroll: true }); }; $('ready').onclick = menu;
   $('skip').onclick = () => board(world.id);
   $('mute').onclick = mute; G.online?.onMist(() => haze()); $('boxes').onclick = boxes; $('gear').onclick = () => pause(mode === 'play'); $('resume').onclick = $('game').onclick = () => pause(false);
   document.addEventListener('click', e => { const b = e.target.closest('button'); if (b && e.detail && mode === 'play') b.blur(); }); // el espacio vuelve a ser correr
