@@ -50,7 +50,7 @@
   function page(id) { tab = box.dataset.tab = id; for (const b of tabs.children) b.setAttribute('aria-selected', b.dataset.tab === id); text.scrollTop = 0; PAGES[id](); }
 
   let last = 0; const loop = now => { if (!box.open) return; const dt = Math.min(.05, (now - last) / 1000 || 0); last = now; if (!G.manual && !film) scene?.draw(dt); requestAnimationFrame(loop); };
-  stage.onclick = () => scene?.tap(); box.addEventListener('keydown', e => e.stopPropagation()); box.addEventListener('click', e => { if (e.target === box) box.close(); }); box.addEventListener('cancel', e => { if (endFilm()) e.preventDefault(); }); box.addEventListener('close', () => { endFilm(); scene = null; stage.replaceChildren(); });
+  stage.onclick = () => scene?.tap(); box.addEventListener('keydown', e => e.stopPropagation()); box.addEventListener('click', e => { if (e.target === box) box.close(); }); box.addEventListener('cancel', e => { if (endFilm()) e.preventDefault(); }); box.addEventListener('close', () => { if (box.open) return; endFilm(); scene = null; stage.replaceChildren(); });
   addEventListener('resize', () => { if (box.open && tab !== 'proyecto') PAGES[tab](); });
   G.openFicha = id => {
     world = G.worlds[id]; F = G.fichas[id]; if (!F) return; box.dataset.look = world.quizLook || 'simbolo'; box.setAttribute('aria-label', F.nombre);
