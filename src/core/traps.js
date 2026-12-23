@@ -58,8 +58,8 @@
     });
   };
 
-  // Balas: quien las pisa rebota y las tumba; si no, hacen daño. ctx: { emit, hurt(), bounce() }
-  G.stepBalls = function (L, s, dt, { emit, hurt, bounce }) {
+  // Balas: quien las pisa rebota y las tumba; si no, hacen daño. ctx: { emit, hurt(), bounce(), treads(y) }
+  G.stepBalls = function (L, s, dt, { emit, hurt, bounce, treads }) {
     const p = s.player, r = R.ball.r;
     L.cannons.forEach((d, i) => {
       const o = G.ballAt(d, s.clock), was = G.ballAt(d, s.clock - dt);
@@ -67,7 +67,7 @@
       if (was?.phase === 'fly' && o?.phase !== 'fly' && s.balls[i] !== was.n) emit('ballend', was.x, was.y, { index: i });
       if (o?.phase !== 'fly' || s.balls[i] === o.n || s.won) return;
       if (Math.abs(o.x - (p.x + p.w / 2)) > r + p.w / 2 - 6 || p.y + p.h < o.y - r || p.y > o.y + r - 4) return;
-      if (p.vy > 0 && p.py + p.h <= o.y + 4) { s.balls[i] = o.n; bounce(); emit('ballhit', o.x, o.y, { index: i }); } else hurt();
+      if (treads(o.y + 4)) { s.balls[i] = o.n; bounce(); emit('ballhit', o.x, o.y, { index: i }); } else hurt();
     });
   };
   // Enemigo volador: avanza y vuelve como los demás, subiendo y bajando.

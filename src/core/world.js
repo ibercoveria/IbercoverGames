@@ -15,7 +15,7 @@
   function placePlayer(p, spot) {
     p.x = p.px = spot.x - p.w / 2; p.y = p.py = spot.y - p.h;
     p.vx = p.vy = 0; p.grounded = true; p.ride = -1; p.jumping = false;
-    p.coyote = p.buffer = 0; p.facing = 1; p.safe = 0.5; p.run = false; p.leap = 0;
+    p.coyote = p.buffer = 0; p.facing = 1; p.safe = 0.5; p.run = false; p.leap = 0; p.sprung = 0;
   }
 
   G.createState = function (L) {
@@ -209,7 +209,7 @@
     // --- Salto
     p.coyote = p.grounded ? tune.coyote : p.coyote - dt;
     p.buffer = input.jumpPressed && !s.won ? tune.buffer : p.buffer - dt;
-    p.safe -= dt;
+    p.safe -= dt; p.sprung = Math.max(0, p.sprung - dt);
     if (p.grounded) p.leap = tune.jumps.findLastIndex(j => Math.abs(p.vx) >= j.from * T - 1);
     const leap = tune.jumps[p.leap];
     if (p.buffer > 0 && p.coyote > 0) {
@@ -254,7 +254,9 @@
       else if (p.big) { p.big = false; resize(L, s, false); p.safe = tune.hurtSafe; emit('hurt', p.x + p.w / 2, p.y + p.h / 2); } else s.dying = true;
     };
 
-    const bounce = () => { p.vy = -(input.jump ? tune.stomp : tune.stompLow) * T; p.leap = 0; p.jumping = p.grounded = false; };
+    const bounce = () => { p.vy = -(input.jump ? tune.stomp : tune.stompLow) * T; p.leap = 0; p.jumping = p.grounded = false; p.sprung = .12; };
+    // ¿Pisa algo cuyo borde de arriba está en y? Vale mientras cae y también justo después de rebotar en otro: si hay varios juntos, caen todos.
+    const treads = y => (p.vy > 0 || p.sprung > 0) && p.py + p.h <= y;
 
     // --- Enemigos
     s.enemies.forEach((e, i) => {
@@ -267,7 +269,7 @@
         || (nx + e.w / 2 - L.enemies[i].x) * e.dir > (e.fly ? G.TRAPS.fly.reach : 3.5) * T;
       if (blocked) e.dir *= -1; else e.x = nx;
       if (s.won || p.x + p.w < e.x + 6 || p.x > e.x + e.w - 6 || p.y + p.h < e.y || p.y > e.y + e.h) return;
-      if (p.vy > 0 && p.py + p.h <= e.y + e.h * .6) {
+      if (treads(e.y + e.h * .6)) {
         bounce(); kill(s, e, i, emit);
       } else hurt();
     });
@@ -279,7 +281,7 @@
       if (!s.won && Math.abs(d.x - cx) < 13 + p.w / 2 && q.y > p.y + 4 && q.y - 40 < p.y + p.h) hurt();
     });
 
-    G.stepBalls(L, s, dt, { emit, hurt, bounce });
+    G.stepBalls(L, s, dt, { emit, hurt, bounce, treads });
     G.stepBoss(L, s, input, dt, tune, { emit, hurt, power() { p.power = p.big = true; resize(L, s, false); p.safe = Math.max(p.safe, 1); } });
 
     // --- Recoger, puntos de control, meta

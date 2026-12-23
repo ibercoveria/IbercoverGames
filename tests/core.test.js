@@ -79,6 +79,14 @@ test('pisar elimina al enemigo; tocarlo de lado reinicia', () => {
   run(L, s, .4, idle); assert.equal(s.enemies[0].alive, false); assert.equal(s.deaths, 0);
   s = G.createState(L); run(L, s, 2, { x: .5, jump: false }); assert.ok(s.deaths > 0);
 });
+test('al caer sobre varios enemigos juntos caen todos, cada uno puntúa y no hacen daño', () => {
+  const L = mk(['.........', '.........', '.........', '.........', 'P...EE..G', '#########']);
+  for (const gap of [0, 6, 14, 24]) for (const [a, b] of [[1, 1], [1, -1], [-1, 1]]) for (const swap of [false, true]) for (const jump of [false, true]) {
+    const s = G.createState(L), p = s.player, [e, f] = swap ? [...s.enemies].reverse() : s.enemies; f.x = f.px = e.x + gap; e.dir = a; f.dir = b;
+    p.x = p.px = e.x + gap / 2; p.y = p.py = e.y - p.h - 120; p.grounded = false; p.safe = 0; run(L, s, .5, { x: 0, jump });
+    assert.deepEqual([s.stomps, s.deaths, s.enemies.some(e => e.alive)], [2, 0, false], `${gap} ${a} ${b} ${swap} ${jump}`);
+  }
+});
 test('correr va más rápido y salta más que andar', () => {
   const L = flat(), far = runKey => { const s = G.createState(L), y = s.player.y; let top = y;
     run(L, s, 1.2, { x: 1, run: runKey, jump: false }); const vx = s.player.vx;
