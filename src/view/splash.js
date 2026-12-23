@@ -1,8 +1,9 @@
 // Pantalla de inicio (3,5 s): cae el rayo y forma el logo «Ibercover Challenge». Después sus tres piezas, de seis vértices cada una, se
 // convierten en el símbolo de Ibercover Studio y «Challenge» pasa a «Studio», mientras «Ibercover» se queda quieto.
-// El logo acaba justo encima del logo del menú, que aparece debajo. Un toque o una tecla la salta.
+// Al pasar al menú las letras se desvanecen y los hexágonos acaban justo encima de los del menú, que aparecen debajo. Un toque o una tecla la salta.
 (function (G) {
-  const box = document.getElementById('splash'), logo = document.querySelector('#menu .logo'); if (!box) return;
+  const box = document.getElementById('splash'), mark = document.querySelector('#menu .logo'); if (!box) return;
+  const logo = Object.assign(new Image(), { src: 'assets/ibercover-studio-oscuro.png' }); // el completo, que solo sale aquí
   const over = document.createElement('canvas'), clip = document.createElement('canvas'), o = over.getContext('2d'), inner = clip.getContext('2d'); // para la zona donde se mezclan los dos colores
   const c = box.getContext('2d'), calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
   // Vértices en el mismo orden: [rayo, en unidades del icono; símbolo, en las de assets/simbolo.svg]
@@ -47,10 +48,10 @@
       c.globalCompositeOperation = 'destination-out'; ring(open); c.fill(); c.globalCompositeOperation = 'source-over';
       for (const [d, col] of [[14, '#ff0000'], [4, '#00c8c8']]) { ring(open + d); c.strokeStyle = col; c.lineWidth = 10; c.stroke(); }
     }
-    // Sitio del logo: grande y en el centro; al final, donde lo tiene el menú
-    const r = logo.getBoundingClientRect(), big = Math.min(W * .74, H * .62, 460), w = mix(big, r.width, go), x = mix((W - big) / 2, r.left, go), y = mix((H - big * IMG.h / IMG.w) / 2, r.top, go), k = w / IMG.w;
-    if (text > 0 && logo.naturalWidth) {
-      const q = logo.naturalWidth / IMG.w, wide = IMG.w * text, [n0, n1] = IMG.name; c.globalAlpha = text; // las letras se descubren del centro a los lados
+    // Sitio del logo: grande y en el centro; al final, donde sus hexágonos coinciden con los del menú (assets/simbolo.svg, que empieza en 0,3 y mide 65)
+    const r = mark.getBoundingClientRect(), s1 = r.width / 65, k1 = s1 * HEX_W / IMG.sym, big = Math.min(W * .74, H * .62, 460), w = mix(big, IMG.w * k1, go), x = mix((W - big) / 2, r.left - IMG.x * k1 + .3 * s1, go), y = mix((H - big * IMG.h / IMG.w) / 2, r.top + .4 * s1, go), k = w / IMG.w, words = text * (1 - soft(span(t, 2.9, 3.15)));
+    if (words > 0 && logo.naturalWidth) {
+      const q = logo.naturalWidth / IMG.w, wide = IMG.w * text, [n0, n1] = IMG.name; c.globalAlpha = words; // las letras se descubren del centro a los lados
       c.drawImage(logo, (IMG.w - wide) / 2 * q, n0 * q, wide * q, (n1 - n0) * q, x + (IMG.w - wide) / 2 * k, y + n0 * k, wide * k, (n1 - n0) * k);
       c.save(); c.translate(x, y); c.scale(k, k); c.beginPath(); c.rect((IMG.w - wide) / 2, IMG.sub - 8, wide, h + 16); c.clip(); c.fillStyle = '#ff0000';
       // Cada letra de «Challenge» se pliega camino de su sitio en «Studio», y allí se despliega la nueva.

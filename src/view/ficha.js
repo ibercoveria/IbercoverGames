@@ -5,9 +5,9 @@
   const el = (tag, props = {}, ...kids) => { const e = Object.assign(document.createElement(tag), props); e.append(...kids.filter(k => k != null)); return e; };
   G.fichas = {}; G.registerFicha = (id, f) => { G.fichas[id] = f; seen(); };
   const box = el('dialog', { id: 'ficha', tabIndex: -1, autofocus: true }), stage = el('div', { className: 'stage' }), body = el('div', { className: 'body' }), tabs = el('div', { className: 'tabs' }), text = el('div', { className: 'text' });
-  const shut = el('button', { type: 'button', className: 'shut', ariaLabel: 'Cerrar', textContent: '×', onclick: () => endFilm() || box.close() });
-  tabs.setAttribute('role', 'tablist'); text.setAttribute('aria-live', 'polite'); body.append(tabs, text);
-  box.append(el('div', { className: 'sheet' }, stage, body), el('i', { className: 'end left' }), el('i', { className: 'end right' }), shut); document.body.append(box);
+  const back = onclick => el('button', { type: 'button', className: 'big', textContent: 'Volver', onclick }); // se cierra como las demás ventanas: Volver, tocar fuera o el botón de atrás
+  tabs.setAttribute('role', 'tablist'); text.setAttribute('aria-live', 'polite'); body.append(tabs, text, el('div', { className: 'foot' }, back(() => box.close())));
+  box.append(el('div', { className: 'sheet' }, stage, body), el('i', { className: 'end left' }), el('i', { className: 'end right' })); document.body.append(box);
   let F = null, world = null, tab = '', scene = null;
 
   // --- Escenas del juego: suelo llano, el escenario pedido y el protagonista, que llega corriendo. Se dibuja más grande que la ventana y se recorta.
@@ -24,7 +24,7 @@
     } };
   }
 
-  // --- El espectáculo. En la ventana, un trozo cuadrado y sin sonido que se repite solo; al tocarlo se abre el vídeo entero, con sonido, sobre toda la pantalla.
+  // --- El espectáculo. En la ventana, un trozo cuadrado y sin sonido que se repite solo; al tocarlo se abre el vídeo entero, con sonido, sobre toda la pantalla, y otro toque vuelve a la ficha.
   // Archivos en assets/fichas/: mundo-bucle.mp4, mundo.mp4 y mundo.webp, la imagen que se ve mientras carga.
   let film = null;
   function show() {
@@ -32,9 +32,10 @@
     stage.replaceChildren(b); if (!calm) v.play().catch(() => { /* ahorro de batería: queda la imagen */ }); return null;
   }
   function cinema() {
-    const v = el('video', { src: `assets/fichas/${world.id}.mp4`, controls: true, loop: true, playsInline: true, autoplay: true, disablePictureInPicture: true }), say = el('p', { textContent: 'No se ha podido cargar el vídeo. Comprueba la conexión.', hidden: true });
-    v.setAttribute('controlslist', 'nofullscreen nodownload noremoteplayback'); v.onerror = () => { say.hidden = false; }; stage.querySelector('video')?.pause();
-    film = el('div', { className: 'film' }, v, say); shut.before(film); v.play().catch(() => { /* se queda parado, con sus controles */ });
+    const v = el('video', { src: `assets/fichas/${world.id}.mp4`, loop: true, playsInline: true, autoplay: true, disablePictureInPicture: true }), say = el('p', { textContent: 'No se ha podido cargar el vídeo. Comprueba la conexión.', hidden: true });
+    v.onerror = () => { say.hidden = false; }; stage.querySelector('video')?.pause();
+    film = el('div', { className: 'film' }, v, say, back(endFilm)); film.onclick = e => { if (e.target !== v || !v.controls) endFilm(); }; box.append(film); film.lastChild.focus({ preventScroll: true });
+    v.play().catch(() => { v.controls = true; }); // si el navegador no lo deja arrancar solo, con sus controles
   }
   function endFilm() {
     if (!film) return false; const v = film.querySelector('video'); v.onerror = null; v.pause(); v.removeAttribute('src'); v.load(); film.remove(); film = null;

@@ -11,7 +11,7 @@ const { chromium } = require('playwright-core'), assert = require('node:assert')
     await p.evaluate(() => navigator.serviceWorker.ready); const m = await (await ctx.request.get(new URL('manifest.json', url).href)).json(); assert.equal(m.name, 'Ibercover Challenge');
     for (const id of ['goya', 'camoes']) { // fichas: el vídeo en bucle arranca solo y al tocarlo se abre el entero
       const plays = q => p.waitForFunction(q => { const v = document.querySelector(q); return v && !v.paused && v.currentTime > .3; }, q, { timeout: 30000 });
-      await p.evaluate(id => { G.openFicha(id); G.ficha.page('proyecto'); }, id); await plays('#ficha .reel video'); await p.click('#ficha .reel'); await plays('#ficha .film video'); await p.click('#ficha .shut'); await p.click('#ficha .shut'); console.log('Ficha con vídeo:', id);
+      await p.evaluate(id => { G.openFicha(id); G.ficha.page('proyecto'); }, id); await plays('#ficha .reel video'); await p.click('#ficha .reel'); await plays('#ficha .film video'); await p.click('#ficha .film .big'); await p.click('#ficha .foot .big'); console.log('Ficha con vídeo:', id);
     }
     const cdp = await ctx.newCDPSession(p), bad = (await cdp.send('Page.getInstallabilityErrors')).installabilityErrors.filter(e => e.errorId !== 'in-incognito'); assert.deepEqual(bad, [], 'se puede instalar');
     await ctx.setOffline(true); await p.reload(); await p.waitForFunction(() => document.getElementById('me') && !document.body.classList.contains('starting'), null, { timeout: 20000 }); assert.equal(await p.isVisible('#play'), true); await ctx.setOffline(false);
