@@ -252,6 +252,9 @@
     requestAnimationFrame(frame);
   }
   addEventListener('resize', () => { view.resize(); G.menu.resize(); scrollTo(0, 0); });
+  // Al mantener pulsado, iOS saca la lupa y el menú de copiar aunque el botón no tenga texto: se corta en los mandos y en la escena.
+  for (const e of [$('touch'), $('game')]) e.addEventListener('touchstart', q => { if (mode === 'play') q.preventDefault(); }, { passive: false }); // en pausa, tocar la escena sigue la partida
+  document.addEventListener('contextmenu', e => { if (matchMedia('(pointer:coarse)').matches && !e.target.closest?.('input,textarea,.code')) e.preventDefault(); });
   // Sin zoom en iPhone: los gestos de Safari y cualquier movimiento con dos dedos. Los botones de la partida usan eventos pointer y no se enteran.
   for (const type of ['gesturestart', 'gesturechange', 'dblclick']) document.addEventListener(type, e => e.preventDefault(), { passive: false });
   document.addEventListener('touchmove', e => { if (e.cancelable && (e.touches.length > 1 || (e.scale ?? 1) !== 1)) e.preventDefault(); }, { passive: false });

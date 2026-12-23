@@ -8,7 +8,10 @@
 /* --arriba: lo que ocupan la barra del móvil y la cámara. Instalada y en vertical se deja un mínimo, porque hay móviles que dicen 0. */
 :root{color-scheme:dark;--arriba:env(safe-area-inset-top,0px);--cian:#00c8c8;--rojo:#ff0000;--noche:#0d0b1e;--linea:#ffffff59;--fondo:linear-gradient(118deg,#1b1838 5%,#241a3d 30%,#4a1d3f 68%,#583869)}
 /* Sin zoom: solo se admite desplazar (ni pellizco ni doble toque). Lo completa main.js, porque iOS no siempre hace caso a la etiqueta viewport. */
-*{touch-action:pan-x pan-y}input[type=range]{touch-action:pan-y}canvas{object-fit:cover}
+*{touch-action:pan-x pan-y}input[type=range]{touch-action:pan-y}
+/* Como en una aplicación: al mantener pulsado no se selecciona nada ni sale el menú de copiar, salvo donde se escribe */
+*{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;-webkit-user-drag:none}input,textarea{-webkit-user-select:text;user-select:text;-webkit-touch-callout:default}
+canvas{object-fit:cover}
 *{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent}
 @media(display-mode:standalone) and (orientation:portrait) and (pointer:coarse){:root{--arriba:max(30px,env(safe-area-inset-top,0px))}}
 html,body{height:100%;margin:0;overflow:hidden;background:var(--noche);color:#fff;font:400 16px/1.45 "Open Sauce One",system-ui,sans-serif}
