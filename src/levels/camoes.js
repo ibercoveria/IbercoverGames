@@ -263,7 +263,7 @@
         '........................',
         '........................',
         '########################'] },
-      { name: 'Poemas: el libro', only: 'boss', rows: [
+      { name: 'La fiesta del Tajo', themeId: 'camoes-fiesta', only: 'boss', rows: [
         '..............',
         '..............',
         '..............',

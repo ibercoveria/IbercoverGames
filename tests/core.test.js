@@ -212,6 +212,13 @@ test('más aciertos y menos tiempo dan más puntos', () => {
   for (const [a, b] of [[30, 31], [120, 121], [240, 241], [600, 601]]) assert.ok(pts({ time: a }) > pts({ time: b }), `${a} s vale más que ${b} s`);
   assert.equal(G.timePoints(100, 100), G.POINTS.time); assert.equal(G.score(L, s).total, G.score(L, s).parts.reduce((a, p) => a + p[2], 0));
 });
+test('camino perfecto: hace falta todo y no morir ni una vez, y suma el extra', () => {
+  for (const w of Object.values(G.worlds)) {
+    const L = G.buildLevel(G.levels[w.levelId]), s = G.createState(L), all = { ...s, time: 900, coins: L.coins.map(() => true), gems: L.gems.map(() => true), stomps: L.enemies.length, right: L.blocks.filter(b => b.type === 'question').length, beaten: true };
+    const r = G.score(L, all, w.gems); assert.equal(r.full, true); assert.equal(G.entry(L, all).full, true); assert.deepEqual(r.parts.at(-1), ['Camino perfecto', '', G.POINTS.full, true]);
+    for (const less of [{ coins: all.coins.with(0, false) }, { gems: all.gems.with(0, false) }, { stomps: all.stomps - 1 }, { right: all.right - 1 }, { deaths: 1 }, ...(L.boss ? [{ beaten: false }] : [])]) assert.equal(G.score(L, { ...all, ...less }).full, false, `${w.id} ${Object.keys(less)}`);
+  }
+});
 test('las marcas de la fórmula anterior se convierten a la actual una sola vez', () => {
   const par = 118, rest = 9000, now = t => rest + G.POINTS.finish + G.timePoints(par, t);
   for (const t of [90, 118, 172.1]) { const e = G.upgradeScore({ score: rest + 1000 + Math.max(0, Math.round((par - t) * 40)), time: t }, par); assert.equal(e.score, now(t)); assert.equal(G.upgradeScore(e, par).score, e.score); }

@@ -99,8 +99,8 @@
   let result = null;
   function finish() {
     const s = G.score(level, state, world.gems); result = G.entry(level, state);
-    $('total').textContent = s.total.toLocaleString('es-ES');
-    $('parts').replaceChildren(...s.parts.map(([name, v, pts]) => el('tr', {}, el('th', { scope: 'row', textContent: name }), el('td', { textContent: v }), el('td', { textContent: (pts > 0 ? '+' : '') + pts.toLocaleString('es-ES') }))));
+    $('total').textContent = s.total.toLocaleString('es-ES'); $('won').classList.toggle('full', s.full); $('perfect').hidden = !s.full;
+    $('parts').replaceChildren(...s.parts.map(([name, v, pts, all]) => el('tr', { className: all ? 'all' : '' }, el('th', { scope: 'row', textContent: name }), el('td', { textContent: v }), el('td', { textContent: (pts > 0 ? '+' : '') + pts.toLocaleString('es-ES') }))));
     $('name').value = cfg.name; $('saved').textContent = ''; $('send').disabled = false;
     setMode('won'); if (G.online) return deliver(); $('name').focus({ preventScroll: true });
   }
@@ -119,13 +119,15 @@
     try { const r = await G.ranking.save(name, world.id, result); result = null; await board(world.id, r.best ? '¡Marca guardada!' : 'Tu mejor marca sigue siendo la anterior.'); }
     catch { $('saved').textContent = 'No se ha podido guardar. Inténtalo de nuevo.'; $('send').disabled = false; }
   };
+  // Medalla de camino perfecto junto al nick; en el total, con cuántos mundos la tiene.
+  const star = n => { const i = el('i', { className: 'star', title: n > 1 ? `Camino perfecto en ${n} mundos` : 'Camino perfecto' }); i.setAttribute('role', 'img'); i.setAttribute('aria-label', i.title); i.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><use href="#i-star"/></svg>'; if (n > 1) i.append(String(n)); return i; };
   let ticket = 0;
   async function board(id, note = '') {
     const mine = ++ticket; setMode('board'); $('note').textContent = note; $('rows').replaceChildren(); $('where').textContent = 'Cargando…';
     $('tabs').replaceChildren(...[...order, null].map(k => { const b = el('button', { type: 'button', textContent: k ? G.worlds[k].short || G.worlds[k].name : 'Total', onclick: () => board(k, note) }); b.setAttribute('aria-pressed', k === id); return b; }));
     const r = await G.ranking.rows(id); if (mine !== ticket) return;
     const me = r.me || 'n:' + cfg.name.toLowerCase(), pos = r.rows.findIndex(x => x.id === me), top = r.rows.slice(0, 10).map((x, i) => [x, x.place ?? i]); if (pos >= 10) top.push([r.rows[pos], r.rows[pos].place ?? pos]);
-    $('rows').replaceChildren(...top.map(([x, i]) => { const tr = el('tr', {}, el('td', { textContent: i + 1 }), el('th', { scope: 'row', textContent: x.name }), el('td', { textContent: `${x.right}/${x.asked}` }), el('td', { textContent: G.clock(x.time) }), el('td', { textContent: x.score.toLocaleString('es-ES') })); if (x === r.rows[pos]) tr.className = 'me'; return tr; }));
+    $('rows').replaceChildren(...top.map(([x, i]) => { const tr = el('tr', {}, el('td', { textContent: i + 1 }), el('th', { scope: 'row' }, x.name, ...(x.full ? [star(id ? 1 : x.full)] : [])), el('td', { textContent: `${x.right}/${x.asked}` }), el('td', { textContent: G.clock(x.time) }), el('td', { textContent: x.score.toLocaleString('es-ES') })); if (x === r.rows[pos]) tr.className = 'me'; return tr; }));
     $('where').textContent = (r.rows.length || r.failed ? '' : 'Todavía no hay marcas. ') + (r.shared ? r.note ?? 'Ranking compartido.' : 'Estas marcas solo se guardan en este navegador.');
   }
 

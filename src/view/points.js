@@ -37,6 +37,7 @@
       coin && ['Monedas', signed(P.coin), draw(coin, (E, Q, c) => E.coin(c, Q, 0, 0))],
       ['Llegar a la meta', signed(P.finish), draw(L.goal, (E, Q, c) => E.goal(c, Q, 0, false))],
       ['Cada caída', signed(P.death), c => { c.rotate(.5); G.skins[skinId].draw(c, fallen); }, 'less'],
+      ['Camino perfecto', signed(P.full), c => { c.translate(0, -30); c.beginPath(); for (let i = 0; i < 10; i++) { const r = i % 2 ? 15 : 34, a = i * Math.PI / 5 - Math.PI / 2; c.lineTo(Math.cos(a) * r, Math.sin(a) * r); } c.closePath(); c.fillStyle = '#ffc21a'; c.fill(); }, 'time', `sin caer ni una vez, con todas las monedas${gem ? `, ${world.gems || 'gemas'}` : ''}, enemigos y aciertos.`],
       ['Tiempo', signed(P.time), clock, 'time', `si llegas en ${short(L.par)}. En la mitad de tiempo, el doble; si tardas el doble, la mitad.`]
     ].filter(Boolean);
     list.replaceChildren(...rows.map(([name, pts, paint, kind, more], i) => {

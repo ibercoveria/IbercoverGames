@@ -8,7 +8,7 @@
   // Algo que ocurre cada `period` segundos y dura `dur`: llama a fn con el avance (0 a 1) y el número de vez.
   const every = (t, period, off, dur, fn) => { const n = Math.floor((t + off) / period), k = (t + off - n * period) / dur; if (k < 1) fn(k, n); };
   // Bandera que ondea desde su asta. L: largo; H: alto.
-  const flag = (c, L, H, t, col, dark) => { const y = u => S(u * 5 - t * 5) * u * H * .28, edge = (q, d) => { for (let i = 0; i <= 8; i++) { const u = d > 0 ? i / 8 : 1 - i / 8; c.lineTo(u * L, y(u) + q * H * (1 - u * .35)); } }; c.beginPath(); edge(-.5, 1); edge(.5, -1); c.closePath(); c.fillStyle = col; c.fill(); K.blade(c, [[L * .12, y(.12) + H * .3], [L * .5, y(.5) + H * .24], [L * .92, y(.92) + H * .16]], H * .16, dark); };
+  const flag = K.flag = (c, L, H, t, col, dark) => { const y = u => S(u * 5 - t * 5) * u * H * .28, edge = (q, d) => { for (let i = 0; i <= 8; i++) { const u = d > 0 ? i / 8 : 1 - i / 8; c.lineTo(u * L, y(u) + q * H * (1 - u * .35)); } }; c.beginPath(); edge(-.5, 1); edge(.5, -1); c.closePath(); c.fillStyle = col; c.fill(); K.blade(c, [[L * .12, y(.12) + H * .3], [L * .5, y(.5) + H * .24], [L * .92, y(.92) + H * .16]], H * .16, dark); };
   // Destellos del agua: aparecen y se apagan cada uno a su aire.
   const sparkle = (n, y0, y1, col, len = 46) => (c, w, h, t) => { const A = c.globalAlpha; for (let i = 0; i < n; i++) { const a = S(t * (.7 + hash(i) * .8) + i * 2.4); if (a <= 0) continue; c.globalAlpha = A * a; const q = len * (.6 + hash(i + 40) * .8), x = (i * .618 % 1) * (w - 90); K.glint(c, x + (1 - a) * q * .3, h - y0 + (y0 - y1) * hash(i + 9), q * a, 3.6, col); } };
   // Salto fuera del agua: el animal sigue un arco y deja ondas al salir y al entrar. fn dibuja mirando a la izquierda.

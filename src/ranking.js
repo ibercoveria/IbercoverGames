@@ -8,7 +8,7 @@
   // las marcas antiguas se pasan a la actual al leerlas, sin tocar lo guardado, para poder compararlas.
   // Son de antes del enemigo final: cuentan con el tiempo de referencia del nivel sin la pelea.
   const pars = {}, base = L => L.par || G.buildLevel(L).par, par = id => pars[id] ??= G.worlds[id] ? base(G.levels[G.worlds[id].levelId]) : 0;
-  const clean = d => ({ name: String(d?.name || 'Sin nombre').slice(0, 16), worlds: Object.fromEntries(Object.entries(d?.worlds || {}).map(([k, w]) => [k, G.upgradeScore({ score: num(w?.score), time: num(w?.time), right: num(w?.right), asked: num(w?.asked), deaths: num(w?.deaths), at: num(w?.at), v: num(w?.v) }, par(k))])) });
+  const clean = d => ({ name: String(d?.name || 'Sin nombre').slice(0, 16), worlds: Object.fromEntries(Object.entries(d?.worlds || {}).map(([k, w]) => [k, G.upgradeScore({ score: num(w?.score), time: num(w?.time), right: num(w?.right), asked: num(w?.asked), deaths: num(w?.deaths), at: num(w?.at), v: num(w?.v), full: w?.full ? 1 : 0 }, par(k))])) });
 
   const local = {
     shared: false,
@@ -38,7 +38,7 @@
     async save(name, worldId, entry) {
       const put = async st => {
         const old = await st.mine(name), prev = old?.worlds[worldId], best = !prev || entry.score > prev.score;
-        await st.write({ name, worlds: { ...old?.worlds, [worldId]: best ? { ...entry, at: Date.now(), v: G.SCORE_V } : prev } });
+        await st.write({ name, worlds: { ...old?.worlds, [worldId]: { ...(best ? { ...entry, at: Date.now(), v: G.SCORE_V } : prev), full: !!(entry.full || prev?.full) } } });
         return { shared: st.shared, best };
       };
       const st = await open();
@@ -49,7 +49,7 @@
       let st = await open(), all; try { all = await st.read(); } catch { st = store = local; all = await st.read(); }
       const rows = all.map(d => {
         const ws = worldId ? [d.worlds[worldId]].filter(Boolean) : Object.entries(d.worlds).filter(([k]) => G.worlds[k]).map(([, w]) => w), sum = k => ws.reduce((a, w) => a + w[k], 0);
-        return ws.length && { id: d.id, name: d.name, score: sum('score'), time: sum('time'), right: sum('right'), asked: sum('asked') };
+        return ws.length && { id: d.id, name: d.name, score: sum('score'), time: sum('time'), right: sum('right'), asked: sum('asked'), full: sum('full') };
       }).filter(Boolean).sort((a, b) => b.score - a.score || a.time - b.time);
       return { shared: st.shared, me: st.me, rows };
     }

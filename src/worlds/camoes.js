@@ -11,6 +11,6 @@
       'camoes-seco': PARAISO, 'camoes-paraiso': PARAISO, 'camoes-rio': PARAISO,
       'camoes-fuego': TORMENTA, 'camoes-mar': TORMENTA,
       'camoes-calma': CALMA,
-      'camoes-letras': LETRAS, 'camoes-poemas': LETRAS
+      'camoes-letras': LETRAS, 'camoes-poemas': LETRAS, 'camoes-fiesta': LETRAS
     } } });
 })(globalThis.G ??= {});

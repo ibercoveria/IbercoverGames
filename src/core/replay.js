@@ -51,5 +51,5 @@
     return s.won ? { ok: true, entry: G.entry(L, s) } : fail('meta');
   };
   // La marca que se guarda, igual en el navegador y en el servidor.
-  G.entry = (L, s) => ({ score: G.score(L, s).total, time: Math.round(s.time * 10) / 10, right: s.right, asked: s.asked, deaths: s.deaths });
+  G.entry = (L, s) => ({ score: G.score(L, s).total, full: G.complete(L, s), time: Math.round(s.time * 10) / 10, right: s.right, asked: s.asked, deaths: s.deaths });
 })(globalThis.G ??= {});

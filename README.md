@@ -138,7 +138,7 @@ Cuánto vale cada cosa está en `src/core/score.js` (`G.POINTS`). El tiempo siem
 
 La ventana de puntos (`src/view/points.js`) sale al empezar desde el menú, con el reloj parado, hasta que se marca «No volver a mostrar». También se abre desde el menú y la rueda. Toma los valores de `G.POINTS`, los dibujos del propio mundo y el aspecto de `quizLook`, así que un mundo nuevo no tiene que hacer nada.
 
- El tiempo se detiene mientras se lee una pregunta. En la página de claude.ai el ranking es compartido; abierto en local se guarda en el navegador. Para la web de la empresa hay que añadir un almacén propio en `src/ranking.js`, y validar allí las marcas si hay premios: las puntuaciones se calculan en el navegador y se podrían falsear.
+ Camino perfecto (`G.complete`): todas las monedas, objetos, enemigos y aciertos, el enemigo final vencido y ninguna muerte. Suma `POINTS.full` y deja una estrella en el ranking que no se pierde aunque otra partida mejore la marca. El tiempo se detiene mientras se lee una pregunta. En la página de claude.ai el ranking es compartido; abierto en local se guarda en el navegador. Para la web de la empresa hay que añadir un almacén propio en `src/ranking.js`, y validar allí las marcas si hay premios: las puntuaciones se calculan en el navegador y se podrían falsear.
 
 ## Versión con ranking global
 Se activa al poner la dirección del servidor en `src/online/servidor.js`; vacía, el juego funciona sin nick, con ranking local y todos los mundos abiertos.

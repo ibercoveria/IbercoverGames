@@ -1,10 +1,11 @@
 // 1. Lisboa desde el Tajo: la ciudad trepa por las colinas y el puerto está lleno de velas.
 (function (G) {
   const D = G.draw, K = G.camoes;
+  const panes = K.panes = []; // ventanas de la ciudad: se anotan al pintarla, para poder encenderlas de noche
   const stacks = []; // chimeneas que echan humo: se anotan al pintar la ciudad
   const city = (c, w, h, rnd, x, W, H, wall, roof) => { // colina cubierta de casas
     D.ellipse(c, x, h, W, H, wall[2]);
-    for (let r = 8; r >= 0; r--) { const y = r / 8.6, half = W * Math.sqrt(1 - y * y) * .96; for (let q = -half; q < half - 20; q += 40 + rnd() * 14) { const yy = h - H * y - 4 + rnd() * 10, k = 34 + rnd() * 12; if (r > 2 && r % 2 && Math.abs(q + W * (r % 4 - 2) * .3) < 24) { D.round(c, x + q + k * .6, yy - 54, 8, 20, 1, wall[0]); D.round(c, x + q + k * .6 - 2, yy - 56, 12, 5, 2, roof[1]); stacks.push([x + q + k * .6 + 4, yy - 58]); } D.round(c, x + q, yy - 26, k, 40, 2, wall[rnd() * 2 | 0]); K.shape(c, [[x + q - 5, yy - 25], [x + q + k * .25, yy - 41], [x + q + k * .75, yy - 41], [x + q + k + 5, yy - 25]], roof[rnd() * 2 | 0]); D.round(c, x + q + k * .3, yy - 16, 6, 9, 1, '#6f7f96'); D.round(c, x + q + k * .64, yy - 16, 6, 9, 1, '#6f7f96'); } }
+    for (let r = 8; r >= 0; r--) { const y = r / 8.6, half = W * Math.sqrt(1 - y * y) * .96; for (let q = -half; q < half - 20; q += 40 + rnd() * 14) { const yy = h - H * y - 4 + rnd() * 10, k = 34 + rnd() * 12; if (r > 2 && r % 2 && Math.abs(q + W * (r % 4 - 2) * .3) < 24) { D.round(c, x + q + k * .6, yy - 54, 8, 20, 1, wall[0]); D.round(c, x + q + k * .6 - 2, yy - 56, 12, 5, 2, roof[1]); stacks.push([x + q + k * .6 + 4, yy - 58]); } D.round(c, x + q, yy - 26, k, 40, 2, wall[rnd() * 2 | 0]); K.shape(c, [[x + q - 5, yy - 25], [x + q + k * .25, yy - 41], [x + q + k * .75, yy - 41], [x + q + k + 5, yy - 25]], roof[rnd() * 2 | 0]); D.round(c, x + q + k * .3, yy - 16, 6, 9, 1, '#6f7f96'); D.round(c, x + q + k * .64, yy - 16, 6, 9, 1, '#6f7f96'); panes.push([x + q + k * .3, yy - 16], [x + q + k * .64, yy - 16]); } }
   };
   G.registerTheme('camoes-lisboa', {
     name: 'Lisboa desde el Tajo', defaultSkin: 'camoes', entities: { ...K.entities,
@@ -23,7 +24,7 @@
       } },
       { parallax: .09, shift: 14, fill: '#5fa9cf', paint(c, w, h, rnd) {
         K.wrap(c, w, 420, () => { c.translate(0, h - 318); K.castle(c, .62, '#f3dcae', '#d3b17c', false); }); K.wrap(c, w, 1260, () => { c.translate(0, h - 268); K.cathedral(c, .55, '#f3dcae', '#d3b17c', '#c97a4c'); });
-        const wall = ['#fff3dc', '#f6dcb4', '#cfd9a4'], roof = ['#e8794c', '#d5633a']; stacks.length = 0;
+        const wall = ['#fff3dc', '#f6dcb4', '#cfd9a4'], roof = ['#e8794c', '#d5633a']; stacks.length = panes.length = 0;
         for (const [x, W, H] of [[420, 430, 330], [1260, 470, 280], [840, 300, 180], [1700, 260, 190], [-100, 260, 190]]) { c.save(); city(c, w, h, D.rng(x + 9), x, W, H, wall, roof); c.restore(); }
         c.fillStyle = '#d9b98a'; c.fillRect(0, h - 78, w, 30); for (let x = 0; x < w; x += 36) D.round(c, x + 8, h - 72, 20, 26, [10, 10, 0, 0], '#a9764c'); // muelle con arcos
         c.fillStyle = '#5fa9cf'; c.fillRect(0, h - 48, w, 60);

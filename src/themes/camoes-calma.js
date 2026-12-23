@@ -2,7 +2,7 @@
 (function (G) {
   const D = G.draw, K = G.camoes;
   // Dinamene, la amada perdida en el naufragio: cabezona y simple como Camões, con moño, kimono y lágrimas. Origen en el centro de la cara.
-  const beloved = (c, t, calm) => {
+  const beloved = K.beloved = (c, t, calm, happy) => { // happy: en la fiesta del final sonríe y ya no llora
     const skin = '#dbe2fb', skinD = '#b9c5ef', hair = '#2a356b', hairL = '#465599', ink = '#1d2550', gold = '#ffd36b', pink = '#ff9fc4', sway = Math.sin(t * .9), br = Math.sin(t * 1.3);
     c.save(); c.translate(0, br * 1.5);
     K.form(c, '#5569b8', [-72, 150], [-74, 84, -54, 48, -22, 42], [22, 42], [54, 48, 74, 84, 72, 150]); K.form(c, '#7488d6', [-64, 150], [-66, 88, -48, 52, -22, 46], [26, 46], [48, 54, 56, 92, 54, 150]);
@@ -14,10 +14,10 @@
     D.ellipse(c, 0, -4, 56, 49, hair); D.ellipse(c, 0, 2, 46, 41, skin); for (const k of [-1, 1]) D.ellipse(c, k * 29, 17, 9, 6.5, pink);
     K.form(c, hair, [-50, 6], [-56, -40, -28, -52, 0, -52], [28, -52, 56, -40, 50, 6], [40, -8, 30, -22, 6, -30], [-10, -20, -38, -14, -50, 6]); K.blade(c, [[-34, -28], [-22, -40], [-2, -42]], 6, hairL);
     K.eyes(c, 18, 0, K.blink(t, 2) * .86, 0, ink, 2); for (const k of [-1, 1]) K.blade(c, [[k * 8, -20], [k * 18, -19], [k * 29, -12]], 5.5, hair); D.ellipse(c, 0, 13, 4, 3, skinD);
-    K.form(c, '#c9557f', [-8, 28], [0, 20, 8, 28], [0, 24.5, -8, 28]); // boca triste
+    if (happy) K.form(c, '#c9557f', [-10, 21], [0, 25, 10, 21], [6, 35, -6, 35, -10, 21]); else K.form(c, '#c9557f', [-8, 28], [0, 20, 8, 28], [0, 24.5, -8, 28]); // boca triste
     K.limb(c, [[-46, -88], [28, -54]], 4, 6.5, gold); D.circle(c, -46, -88, 6.5, pink); c.save(); c.translate(38, -48); for (let i = 0; i < 5; i++) D.ellipse(c, Math.cos(i * 1.257) * 9, Math.sin(i * 1.257) * 9, 8, 7, pink, i * 1.257); D.circle(c, 0, 0, 5, gold); c.restore();
     // lágrimas: nacen en el ojo, bajan por la mejilla y caen
-    [[-1, 0, 3.2], [1, 1.5, 3.9]].forEach(([k, off, per]) => {
+    if (!happy) [[-1, 0, 3.2], [1, 1.5, 3.9]].forEach(([k, off, per]) => {
       const p = calm ? .35 : ((t + off) % per) / per * 1.35; if (p >= 1) return; let y, r = 1, a = 1;
       if (p < .22) { r = p / .22; y = 13; } else if (p < .6) { const v = (p - .22) / .38; y = 13 + v * v * 26; } else { const v = (p - .6) / .4; y = 39 + v * v * 90; a = 1 - v ** 3; }
       c.save(); c.globalAlpha *= a; c.translate(k * 23, y); c.scale(r, r); K.form(c, '#6cc6ff', [0, -11], [3, -5, 7, -1, 7, 4], [7, 12, -7, 12, -7, 4], [-7, -1, -3, -5, 0, -11]); D.ellipse(c, -2.2, 4, 1.8, 2.8, '#ffffff'); c.restore();

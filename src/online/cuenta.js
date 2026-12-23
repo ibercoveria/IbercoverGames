@@ -68,7 +68,7 @@
   G.ranking = {
     async rows(mundo) {
       try {
-        const r = await call('ranking', { mundo }), rows = r.filas.map(f => ({ id: f.yo ? 'yo' : 'p' + f.puesto, place: f.puesto - 1, name: f.nick, score: f.puntos, time: Number(f.tiempo), right: f.aciertos, asked: f.preguntas }));
+        const r = await call('ranking', { mundo }), rows = r.filas.map(f => ({ id: f.yo ? 'yo' : 'p' + f.puesto, place: f.puesto - 1, name: f.nick, score: f.puntos, time: Number(f.tiempo), right: f.aciertos, asked: f.preguntas, full: f.completos || 0 }));
         return { shared: true, me: 'yo', rows, note: r.total ? `${r.total} ${r.total === 1 ? 'jugador' : 'jugadores'} en el ranking.` : '' };
       } catch (e) { return { shared: true, failed: true, me: 'yo', rows: [], note: e.text }; }
     }
