@@ -162,7 +162,7 @@ export default (function (globalThis) {
 })(globalThis.G ??= {});
 // Trampas opcionales de los niveles: viento a rachas, plataformas intermitentes, plataformas colgadas que se balancean y cañones.
 // Solo reglas. Todo sale del reloj de la partida, sin azar, así que en cada intento ocurre lo mismo. El dibujo está en cada tema (entities).
-//   wind en una sección      { dir, period, blow, phase }: ráfaga de blow segundos en cada ciclo; dir -1 sopla hacia la izquierda
+//   wind en una sección      { dir, period, blow, phase, force }: ráfaga de blow segundos en cada ciclo; dir -1 sopla hacia la izquierda; force, cuánto empuja (1 si no se pone; 0, solo se ve)
 //   blink en un móvil        { period, on, phase }: se pisa durante on segundos de cada ciclo
 //   swing en un móvil        { len, deg }: cuelga de un punto len casillas más arriba y se balancea deg grados a cada lado, en period segundos
 //   cannons en una sección   [{ x, dir, period, phase, range }]: bala a ras de suelo que se salta o se pisa
@@ -188,7 +188,7 @@ export default (function (globalThis) {
   // Lo que arrastra el viento al jugador, en unidades por segundo.
   G.windPush = function (L, s) {
     const p = s.player, x = p.x + p.w / 2, d = L.winds.find(w => x >= w.x0 && x < w.x1); if (!d || p.crouch || s.won) return 0;
-    const w = G.windAt(d, s.clock); return w.phase === 'blow' ? d.dir * w.k * (p.grounded ? R.wind.ground : R.wind.air) * T : 0;
+    const w = G.windAt(d, s.clock); return w.phase === 'blow' ? d.dir * w.k * (d.force ?? 1) * (p.grounded ? R.wind.ground : R.wind.air) * T : 0;
   };
 
   // on: se puede pisar. k: cuánto se ve, de 0 a 1.
@@ -237,7 +237,7 @@ export default (function (globalThis) {
 })(globalThis.G ??= {});
 // Enemigo final y superpoder de la última pregunta. Solo reglas: el dibujo de cada enemigo está en src/bosses.
 // Es igual en todos los mundos. Una sección del nivel con boss: { id, hp, calm, rage } es la zona de la pelea.
-//   calm y rage: ataques en orden, con la vida alta y a partir de la mitad. 'rest' es el descanso en que se le salta encima con facilidad.
+//   calm y rage: ataques en orden, con la vida alta y a partir de la mitad (en rage, quien no lleva el poder tiene un descanso tras cada ataque). 'rest' es el descanso en que se le salta encima con facilidad.
 // Se desactiva en todos los mundos con boss: false en src/config.js (ver buildLevel).
 (function (G) {
   const T = G.TILE; G.bosses = {}; G.registerBoss = (id, def) => { G.bosses[id] = { ...def, id }; };
@@ -248,7 +248,7 @@ export default (function (globalThis) {
     act: { spit: 1.5, slam: 1, hands: 2.3 },      // lo que dura
     rest: 2.3, idle: .4,                            // descanso y pausa entre ataques
     safe: { shot: 2, stomp: 1.7 },                // tras un golpe no recibe otro
-    damage: { shot: 1, stomp: 2 },
+    damage: { shot: 1, stomp: 1 },                // cada golpe quita una vida, sea lanzando o saltando encima (Carlos, 23-12-2026)
     enter: 3.2, far: 8.7, near: 7.5, walk: 2.2, // casillas: lo que se entra antes de que se cierre el paso, a qué distancia surge, a cuál se acerca, y su velocidad
     glob: { fly: 1.15, up: 3.1, gap: 2.7, r: 17 },  // gotas en arco: tiempo de vuelo, altura, separación y tamaño
     wave: { speed: 2.8, gain: 3.6, top: 7, w: 30, h: 44 }, // ola a ras de suelo: sale despacio y acelera, para que de cerca dé tiempo a saltarla; media anchura y altura que hacen daño
@@ -313,7 +313,8 @@ export default (function (globalThis) {
     else if (b.mode === 'idle') {
       if (Math.abs(cx - b.x) > 60) b.dir = Math.sign(cx - b.x);
       const far = Math.abs(cx - b.x) - B.near * T; if (far > 0) b.x = Math.max(lo, Math.min(hi, b.x + Math.sign(cx - b.x) * Math.min(far, B.walk * T * dt)));
-      if (b.t > B.idle && (far <= T || b.t > 3.5)) { const list = b.hp * 2 <= b.max ? w.rage : w.calm, next = list[b.step++ % list.length]; go(next); if (next !== 'rest') emit('warn', b.x, b.y - 150, { attack: next }); else emit('tired', b.x, b.y - 100); }
+      if (b.t > B.idle && (far <= T || b.t > 3.5)) { const list = b.hp * 2 > b.max ? w.calm : p.power ? w.rage : w.rage.flatMap(a => a === 'rest' ? [] : [a, 'rest']), // sin el poder solo se le puede saltar encima: descansa tras cada ataque, para que siempre haya ocasión
+           next = list[b.step++ % list.length]; go(next); if (next !== 'rest') emit('warn', b.x, b.y - 150, { attack: next }); else emit('tired', b.x, b.y - 100); }
     } else if (b.mode === 'rest') { if (b.t > B.rest) go('idle'); }
     else if (b.mode !== 'wake') { // ataques
       const q = b.t - B.warn[b.mode];
@@ -550,7 +551,7 @@ export default (function (globalThis) {
     }
 
     const push = G.windPush(L, s); if (push && !input.drift) { const vx = p.vx; moveX(L, s, p, push * dt); p.vx = vx; }
-    for (const d of L.winds) if (p.x > d.x0 - 6 * T && p.x < d.x1 + 6 * T && G.windAt(d, s.clock).phase === 'blow' && G.windAt(d, s.clock - dt).phase === 'warn') emit('gust', p.x, p.y);
+    for (const d of L.winds) if (p.x > d.x0 - 6 * T && p.x < d.x1 + 6 * T && G.windAt(d, s.clock).phase === 'blow' && G.windAt(d, s.clock - dt).phase === 'warn') { emit('gust', p.x, p.y); break; } // un solo silbido aunque haya dos tramos seguidos
 
     // --- Horizontal
     if (p.grounded) { p.run = !!input.run; resize(L, s, !!input.down); } // en el aire se conserva la carrera del despegue
@@ -855,6 +856,7 @@ export default (function (globalThis) {
 // Hay tres precipicios limpios (Rúa, fuego y poemas) que solo se cruzan corriendo: llano para coger carrera y punto de control antes.
 // Cada escenario mide 35 casillas o más, para que el fondo cambie poco a poco, y termina en un hueco.
 (function (G) {
+  const GALE = { dir: -1, period: 5.6, blow: 2 }; // las tres zonas del mar soplan a la vez
   G.registerLevel({
     id: 'camoes', depth: 3, par: 118,
     sections: [
@@ -889,7 +891,7 @@ export default (function (globalThis) {
         '.........oo....................B?B.....',
         '................ooo....................',
         '................###....................',
-        '.C...........E..###...........E........',
+        '.C...........E..###...........E..E.....',
         '####################...#############...'] },
       { name: 'Rúa do Comércio: el mercado', themeId: 'camoes-rua', rows: [
         '........................',
@@ -911,7 +913,7 @@ export default (function (globalThis) {
         '.........####.......B?B.......',
         '.....oo..####.................',
         '....####.####...........oo....',
-        '....####.####.......E.........',
+        '....####.####.......E..E......',
         '#############..############...'] },
       { name: 'El valle seco: las grietas', themeId: 'camoes-seco', rows: [
         '......................................',
@@ -922,7 +924,7 @@ export default (function (globalThis) {
         '......oo..............................',
         '.....................====.............',
         '.............oo................oo.....',
-        '.C...............E....................',
+        '.C.....E.........E....................',
         '###########......#######......#####...'],
         movers: [{ x: 12, y: 9, toX: 14, w: 3, period: 3.6 }, { x: 25, y: 9, toY: 7, w: 3, period: 3.6 }] },
       { name: 'El paraíso: el jardín', themeId: 'camoes-paraiso', rows: [
@@ -934,7 +936,7 @@ export default (function (globalThis) {
         '...........?............oo......',
         '........................====....',
         '.................oo.............',
-        '..C.............====....E.......',
+        '..C......E......====....E.......',
         '###############......###########'] },
       { name: 'El paraíso: el arroyo', rows: [
         '..........',
@@ -970,7 +972,7 @@ export default (function (globalThis) {
         '....o...............',
         '....................',
         '....................',
-        '...S............E...',
+        '...S......E.....E...',
         '#################...'] },
       { name: 'Fuego: la palabra', themeId: 'camoes-fuego', rows: [
         '...............................................',
@@ -984,17 +986,31 @@ export default (function (globalThis) {
         '.C..........E............C.....................',
         '##############..###....##################......'],
         drops: [{ x: 5, period: 3, phase: .1 }, { x: 11, period: 2.8, phase: .55 }, { x: 20, period: 3.2, phase: .3 }, { x: 27, period: 2.9, phase: .8 }, { x: 32, period: 3, phase: .45 }] },
+      // Viento de la tormenta: donde se reaparece se ve pero no empuja, en la nao frena y entre las barcas apenas se nota.
       { name: 'Mar: la nao', themeId: 'camoes-mar', rows: [
-        '..................................',
-        '..................................',
-        '..................................',
-        '..................................',
-        '..................................',
-        '............?.....................',
-        '...............................oo.',
-        '.....................oo........##.',
-        '..C..............E..####.....E.##.',
-        '##########################..######'] },
+        '........',
+        '........',
+        '........',
+        '........',
+        '........',
+        '........',
+        '........',
+        '........',
+        '..C.....',
+        '########'],
+        wind: { ...GALE, force: 0 } },
+      { name: 'Mar: la cubierta', rows: [
+        '..........................',
+        '..........................',
+        '..........................',
+        '..........................',
+        '..........................',
+        '....?.....................',
+        '.......................oo.',
+        '.............oo........##.',
+        'E........E..####.....E.##.',
+        '##################..######'],
+        wind: { ...GALE, force: .6 } },
       { name: 'Mar: el naufragio', rows: [
         '................................',
         '................*...............',
@@ -1006,6 +1022,7 @@ export default (function (globalThis) {
         '..................###...........',
         '...oo.............###...........',
         '###.....####......###.......####'],
+        wind: { ...GALE, force: .2 },
         movers: [
           { x: 12, y: 9, toX: 15, w: 3, period: 4.4 },
           { x: 21, y: 9, toX: 25, w: 3, period: 4.6, phase: .25 }] },
@@ -1018,7 +1035,7 @@ export default (function (globalThis) {
         '.........?..............ooo.....',
         '......................o.....o...',
         '..............oo................',
-        '..C...........##................',
+        '..C.....E.....##................',
         '##################..........####'],
         movers: [{ x: 19, y: 9, toX: 24, w: 3, period: 5.6 }] },
       { name: 'Calma: las rocas', rows: [
@@ -1041,7 +1058,7 @@ export default (function (globalThis) {
         '...........B?B................',
         '....................oo........',
         '.................oo.##...oo...',
-        '..C............E.##.##.E......',
+        '..C......E.....E.##.##.E......',
         '##############################'] },
       { name: 'Letras: el tintero', rows: [
         '..........',
@@ -1139,11 +1156,11 @@ export default (function (globalThis) {
         '..............................',
         '..............................',
         '..............................',
-        '..............?........ooo....',
-        '..............................',
-        '........ooo............###....',
-        '.P.................E...###....',
-        '##############################'] },
+        '............?..........ooo....',
+        '..........................##..',
+        '........ooo.............####..',
+        '.P..................E.######..',
+        '################..############'] },
       { name: 'Zaragoza despierta: la plaza', rows: [
         '..............',
         '..............',
@@ -1153,7 +1170,7 @@ export default (function (globalThis) {
         '..............',
         '...oo.........',
         '..............',
-        '..............',
+        '.......E......',
         '###########...'] },
       { name: 'Fuendetodos: el trigal', themeId: 'goya-fuendetodos', rows: [
         '..........................',
@@ -1162,9 +1179,9 @@ export default (function (globalThis) {
         '..........................',
         '......oo...............===',
         '.............B?B..........',
-        '.....====.................',
+        '.....====............E....',
         '....................###...',
-        '.C..........E.......###...',
+        '.C..........E...E.#####...',
         '##########################'],
         decor: [{ x: 3, kind: 'hito', text: ['Fuendetodos', '1746'] }, { x: 9, kind: 'cuna' }] },
       { name: 'Fuendetodos: el manteo del pelele', rows: [
@@ -1175,8 +1192,8 @@ export default (function (globalThis) {
         '....................',
         '....................',
         '....................',
-        '....................',
-        '.....S.......E......',
+        '...........##.......',
+        '.....S...E.##..E....',
         '#################...'] },
       { name: 'El taller del dorador: los andamios', themeId: 'goya-retablo', rows: [
         '......................',
@@ -1186,8 +1203,8 @@ export default (function (globalThis) {
         '.................oo...',
         '...........oo.........',
         '................====..',
-        '..........====........',
-        '.C................E...',
+        '..........====......##',
+        '.C.....E..........E.##',
         '#########......#######'],
         decor: [{ x: 3.4, kind: 'hito', text: ['El taller', 'de su padre'] }] },
       { name: 'El taller del dorador: el retablo', rows: [
@@ -1195,11 +1212,11 @@ export default (function (globalThis) {
         '....*...............',
         '....................',
         '....................',
-        '....................',
-        '....................',
+        '...............o....',
+        '..............===...',
         '..........oo........',
-        '....................',
-        '.............E......',
+        '..........===.......',
+        '...........E...E....',
         '##......#########...'],
         movers: [{ x: 3, y: 8, toY: 5, w: 3, period: 4 }] },
       { name: 'El Ebro: sopla el cierzo', themeId: 'goya-ebro', rows: [
@@ -1210,8 +1227,8 @@ export default (function (globalThis) {
         '..........................',
         '.......?..................',
         '..............ooo....oo...',
-        '..........................',
-        '.C.................E......',
+        '..........##..............',
+        '.C........##.......E......',
         '##############...####..###'],
         decor: [{ x: 3.2, kind: 'hito', text: ['Camino de', 'Zaragoza'] }],
         wind: { dir: -1, period: 4.8, blow: 2.2 } },
@@ -1224,7 +1241,7 @@ export default (function (globalThis) {
         '............................',
         '......ooo.....ooo...........',
         '............................',
-        '............................',
+        '.......................E....',
         '###.................#####...'],
         wind: { dir: -1, period: 4.8, blow: 2.2 },
         movers: [{ x: 4, y: 9, toX: 8, w: 3, period: 4.6 }, { x: 12, y: 9, toX: 16, w: 3, period: 4.6, phase: .5 }] },
@@ -1247,9 +1264,9 @@ export default (function (globalThis) {
         '............===...',
         '..................',
         '....?....o........',
-        '........===.......',
-        '..................',
-        '.........E........',
+        '........===.E.....',
+        '...........###....',
+        '.......E...###....',
         '###############...'] },
       { name: 'El viaje a Italia: el barco', themeId: 'goya-italia', rows: [
         '..............................',
@@ -1259,8 +1276,8 @@ export default (function (globalThis) {
         '..............................',
         '............oo........?.......',
         '..........o....o..............',
-        '..............................',
-        '.C........................E...',
+        '............................##',
+        '.C........................E.##',
         '########..........############'],
         movers: [{ x: 9, y: 9, toX: 14, w: 3, period: 6 }],
         decor: [{ x: 4.6, kind: 'mapa', from: 'Zaragoza', to: 'Roma', sea: 1, text: 'Viaje a Italia, 1770' }, { x: 19.6, kind: 'hito', text: ['Roma', '1770'] }] },
@@ -1272,9 +1289,9 @@ export default (function (globalThis) {
         '..................',
         '...oo.............',
         '........##........',
-        '...##...##........',
-        '...##...##....E...',
-        '##################'] },
+        '...##...##..##....',
+        '...##.E.##..##.E..',
+        '##########..######'] },
       { name: 'El viaje a Italia: la vuelta', rows: [
         '..................',
         '..................',
@@ -1309,8 +1326,8 @@ export default (function (globalThis) {
         '..............o...........',
         '..........................',
         '.............===..........',
-        '......===.................',
-        '....................E.....',
+        '......===............##...',
+        '...................E.##...',
         '#####............######...'],
         decor: [{ x: 1.4, kind: 'josefa', name: 'Josefa Bayeu', role: 'su mujer' }],
         movers: [{ x: 10, y: 5, w: 3, blink: { period: 4.4, on: 2.9, phase: .3 } }] },
@@ -1322,8 +1339,8 @@ export default (function (globalThis) {
         '...................o.o.....o.o............',
         '........?.................................',
         '..........................................',
-        '..........................................',
-        '.C...................................E....',
+        '.....................................##...',
+        '.C.................................E.##E..',
         '##################..............##########'],
         decor: [{ x: 4, kind: 'mapa', from: 'Zaragoza', to: 'Madrid', text: 'A Madrid, 1775' }, { x: 14.5, kind: 'hito', text: ['Pintor de cámara', '1789'] }],
         movers: [{ x: 10, y: 6, w: 3, period: 3.8, swing: { len: 4.5, deg: 22 } }, { x: 20, y: 7, w: 3, period: 4.2, swing: { len: 5, deg: 25 } }, { x: 27, y: 7, w: 3, period: 4.2, phase: .5, swing: { len: 5, deg: 25 } }] },
@@ -1358,8 +1375,8 @@ export default (function (globalThis) {
         '....oo................',
         '......................',
         '...====........V......',
-        '......................',
-        '........E.............',
+        '............##........',
+        '........E...##...E....',
         '###################...'] },
       { name: 'Los Desastres: los cañones', themeId: 'goya-desastres', rows: [
         '..........................................',
@@ -1392,9 +1409,9 @@ export default (function (globalThis) {
         '..................................',
         '........oo........................',
         '............................oo....',
-        '.......====....ooo................',
+        '.......====....ooo.====...........',
         '............................##....',
-        '.C.........E...........E....##....',
+        '.C.........E...........E..####....',
         '###############...################'],
         decor: [{ x: 4, kind: 'mapa', from: 'Madrid', to: 'Burdeos', text: 'A Burdeos, 1824' }],
         drops: [{ x: 5, period: 3, phase: .1 }, { x: 13, period: 2.8, phase: .55 }, { x: 20, period: 3.2, phase: .3 }, { x: 25, period: 3, phase: .8 }] },
@@ -1464,6 +1481,7 @@ export default (function (globalThis) {
 // Preguntas del mundo de Camões. Borrador. Las de temática están contrastadas con fuentes;
 // las de proyecto y tecnología salen de la explicación de Carlos (22-12-2026).
 // Los id identifican la pregunta en el ranking: no se cambian ni se reutilizan.
+// Salen sueltas y en cualquier orden: cada una debe entenderse sola, sin dar por sabido de qué poema, sala o proyección habla.
 (function (G) {
   G.registerQuiz({ id: 'camoes', questions: [
     { id: 'camoes-obra', tag: 'tematica', q: '¿Cuál es la obra más famosa de Luís de Camões?', options: ['Os Lusíadas', 'La Divina Comedia', 'El Quijote'], answer: 0, explain: 'Os Lusíadas es el gran poema épico de Portugal.' },
@@ -1472,24 +1490,24 @@ export default (function (globalThis) {
     { id: 'camoes-publicacion', tag: 'tematica', q: '¿En qué año se publicó Os Lusíadas?', options: ['1492', '1572', '1755'], answer: 1, explain: 'Se imprimió en Lisboa en 1572.' },
     { id: 'camoes-ojo', tag: 'tematica', q: '¿Qué perdió Camões luchando cerca de Ceuta?', options: ['Una mano', 'El ojo derecho', 'Una pierna'], answer: 1, explain: 'Por eso sus retratos lo muestran con un ojo cerrado.' },
     { id: 'camoes-naufragio', tag: 'tematica', q: '¿Qué salvó Camões de un naufragio?', options: ['Un cofre de oro', 'Un mapa secreto', 'El manuscrito de su poema'], answer: 2, explain: 'Su barco se hundió cerca del delta del Mekong y él conservó el manuscrito.' },
-    { id: 'camoes-tagides', tag: 'tematica', q: '¿Quiénes son las Tágides?', options: ['Ninfas del río Tajo', 'Reinas de Portugal', 'Naves de la flota'], answer: 0, explain: 'Camões les pide inspiración al empezar Os Lusíadas.' },
+    { id: 'camoes-tagides', tag: 'tematica', q: '¿Quiénes son las Tágides en Os Lusíadas?', options: ['Ninfas del río Tajo', 'Reinas de Portugal', 'Naves de la flota'], answer: 0, explain: 'Camões les pide inspiración al empezar Os Lusíadas.' },
     { id: 'camoes-adamastor', tag: 'tematica', q: '¿Quién es Adamastor en Os Lusíadas?', options: ['Un rey de la India', 'Un gigante del mar', 'El piloto del barco'], answer: 1, explain: 'Es el gigante que amenaza a los navegantes junto al cabo de Buena Esperanza.' },
     { id: 'camoes-cantos', tag: 'tematica', q: '¿En cuántos cantos se divide Os Lusíadas?', options: ['Cinco', 'Diez', 'Veinticuatro'], answer: 1, explain: 'Son diez cantos y 1.102 estrofas.' },
-    { id: 'camoes-dia', tag: 'tematica', q: '¿Qué se celebra el 10 de junio?', options: ['El Día de Portugal', 'El Día del Libro', 'El Día del Mar'], answer: 0, explain: 'La fiesta nacional de Portugal recuerda la muerte del poeta.' },
-    { id: 'camoes-dioses', tag: 'tematica', q: '¿Qué diosa protege a los portugueses en el poema?', options: ['Venus', 'Minerva', 'Diana'], answer: 0, explain: 'Venus los ayuda, mientras que Baco intenta frenarlos.' },
+    { id: 'camoes-dia', tag: 'tematica', q: '¿Qué fiesta recuerda a Camões el 10 de junio?', options: ['El Día de Portugal', 'El Día del Libro', 'El Día del Mar'], answer: 0, explain: 'La fiesta nacional de Portugal recuerda la muerte del poeta.' },
+    { id: 'camoes-dioses', tag: 'tematica', q: '¿Qué diosa protege a la flota en Os Lusíadas?', options: ['Venus', 'Minerva', 'Diana'], answer: 0, explain: 'Venus los ayuda, mientras que Baco intenta frenarlos.' },
     { id: 'camoes-lusiadas', tag: 'tematica', q: '¿A quiénes llama Camões «lusíadas»?', options: ['A los portugueses', 'A los dioses del mar', 'A los poetas'], answer: 0, explain: 'Significa «hijos de Luso», es decir, los portugueses.' },
-    { id: 'camoes-verso-amor', tag: 'tematica', q: '¿Cómo sigue «Amor é fogo que arde sem se…»?', options: ['ver', 'apagar', 'queimar'], answer: 0, explain: '«Amor é fogo que arde sem se ver» abre uno de sus sonetos más conocidos.' },
+    { id: 'camoes-verso-amor', tag: 'tematica', q: 'Completa a Camões: «Amor é fogo que arde sem se…»', options: ['ver', 'apagar', 'queimar'], answer: 0, explain: '«Amor é fogo que arde sem se ver» abre uno de sus sonetos más conocidos.' },
     { id: 'camoes-dinamene', tag: 'tematica', q: '¿Quién es Dinamene en los sonetos de Camões?', options: ['Su hermana', 'La amada que perdió en el mar', 'La reina de Portugal'], answer: 1, explain: 'La tradición cuenta que murió en un naufragio.' },
     { id: 'camoes-borges', tag: 'tematica', q: '¿Quién escribió «Destino y obra de Camoens»?', options: ['Miguel de Cervantes', 'Jorge Luis Borges', 'Pablo Neruda'], answer: 1, explain: 'El escritor argentino dedicó este texto al poeta portugués.' },
     { id: 'camoes-isla', tag: 'tematica', q: '¿Qué prepara Venus en Os Lusíadas?', options: ['Una isla paradisíaca', 'Un barco nuevo', 'Una tormenta'], answer: 0, explain: 'Es la Isla de los Amores, llena de frutas, flores y ninfas.' },
-    { id: 'proyecto-lugar', tag: 'proyecto', q: '¿Dónde se instaló el proyecto de Camões?', options: ['Museo del Prado', 'Biblioteca Nacional de España', 'Palacio Real'], answer: 1, explain: 'Formó parte de la exposición sobre el poeta, en Madrid.' },
-    { id: 'proyecto-inicio', tag: 'proyecto', q: '¿Con qué escena empieza el recorrido?', options: ['Una lluvia de letras', 'Un naufragio', 'Una vista de Lisboa'], answer: 2, explain: 'Lisboa es el origen del poeta y aparece en sus versos.' },
-    { id: 'proyecto-valle', tag: 'proyecto', q: '¿Qué le pasa al paisaje seco del proyecto?', options: ['Revive', 'Se inunda', 'Se cubre de nieve'], answer: 0, explain: 'Pasa de estar muerto a llenarse de vida.' },
-    { id: 'proyecto-fuego', tag: 'proyecto', q: '¿Qué palabra da paso a la parte más oscura?', options: ['Viento', 'Fuego', 'Noche'], answer: 1, explain: 'Tras ella llegan el mar embravecido y el naufragio.' },
-    { id: 'proyecto-letras', tag: 'proyecto', q: '¿Qué cae del cielo antes de los poemas?', options: ['Pétalos', 'Letras', 'Monedas'], answer: 1, explain: 'La lluvia de letras nos sumerge en el mundo de la poesía.' },
-    { id: 'proyecto-proyeccion', tag: 'tecnologia', q: '¿Dónde se proyectaban las imágenes?', options: ['En el techo', 'En el suelo y una pared', 'En las cuatro paredes'], answer: 1, explain: 'La pared frontal y el suelo formaban una sola escena.' },
-    { id: 'proyecto-espejos', tag: 'tecnologia', q: '¿De qué eran las paredes laterales de la sala?', options: ['De espejo', 'De tela', 'De madera'], answer: 0, explain: 'Los espejos prolongaban la proyección a los lados.' },
-    { id: 'proyecto-entrada', tag: 'proyecto', q: '¿Por dónde entraba el público a la sala?', options: ['Por el techo', 'Por la pared libre', 'Por un espejo'], answer: 1, explain: 'Una pared proyectaba, dos eran espejos y la cuarta era el acceso.' }
+    { id: 'proyecto-lugar', tag: 'proyecto', q: '¿En qué edificio se vio la proyección de Camões?', options: ['Museo del Prado', 'Biblioteca Nacional de España', 'Palacio Real'], answer: 1, explain: 'Formó parte de la exposición sobre el poeta, en Madrid.' },
+    { id: 'proyecto-inicio', tag: 'proyecto', q: '¿Con qué escena empieza la proyección de Camões?', options: ['Una lluvia de letras', 'Un naufragio', 'Una vista de Lisboa'], answer: 2, explain: 'Lisboa es el origen del poeta y aparece en sus versos.' },
+    { id: 'proyecto-valle', tag: 'proyecto', q: 'Proyección de Camões: ¿qué hace el paisaje seco?', options: ['Revive', 'Se inunda', 'Se cubre de nieve'], answer: 0, explain: 'Pasa de estar muerto a llenarse de vida.' },
+    { id: 'proyecto-fuego', tag: 'proyecto', q: 'Proyección de Camões: ¿qué palabra da paso al mar?', options: ['Viento', 'Fuego', 'Noche'], answer: 1, explain: 'Tras ella llegan el mar embravecido y el naufragio.' },
+    { id: 'proyecto-letras', tag: 'proyecto', q: 'Proyección de Camões: ¿qué cae del cielo?', options: ['Pétalos', 'Letras', 'Monedas'], answer: 1, explain: 'La lluvia de letras nos sumerge en el mundo de la poesía.' },
+    { id: 'proyecto-proyeccion', tag: 'tecnologia', q: 'Proyección de Camões: ¿en qué parte de la sala?', options: ['En el techo', 'En el suelo y una pared', 'En las cuatro paredes'], answer: 1, explain: 'La pared frontal y el suelo formaban una sola escena.' },
+    { id: 'proyecto-espejos', tag: 'tecnologia', q: 'Proyección de Camões: ¿de qué eran los laterales?', options: ['De espejo', 'De tela', 'De madera'], answer: 0, explain: 'Los espejos prolongaban la proyección a los lados.' },
+    { id: 'proyecto-entrada', tag: 'proyecto', q: '¿Por dónde se entraba a la proyección de Camões?', options: ['Por el techo', 'Por la pared libre', 'Por un espejo'], answer: 1, explain: 'Una pared proyectaba, dos eran espejos y la cuarta era el acceso.' }
   ] });
 })(globalThis.G ??= {});
 // Preguntas del mundo de Goya: vida y obra contrastadas con fuentes; las del proyecto salen del guión del espectáculo.
@@ -1547,7 +1565,7 @@ export default (function (globalThis) {
 // Goya: nivel, preguntas, protagonista, escenario inicial y sonido.
 (function (G) {
   // Solo música, sin locuciones: nueve tramos sin voz de la banda sonora del espectáculo, en bucle.
-  const M = n => ({ music: `musica-${n}.mp3` }), AMANECER = M('amanecer'), CALLES = M('calles'), PILAR = M('pilar'), ITALIA = M('italia'), CORTE = M('corte'), CAPRICHOS = M('silencio'), DESASTRES = M('desastres'), BURDEOS = M('burdeos'), LUZ = M('luz');
+  const M = n => ({ music: `musica-${n}.mp3` }), AMANECER = M('amanecer'), CALLES = M('calles'), PILAR = M('pilar'), ITALIA = M('italia'), CORTE = M('corte'), CAPRICHOS = { ...M('silencio'), deaf: true }, DESASTRES = M('desastres'), BURDEOS = M('burdeos'), LUZ = M('luz');
   G.registerWorld({ id: 'goya', name: 'Francisco de Goya', levelId: 'goya', quizId: 'goya', skinId: 'goya', themeId: 'goya-amanecer', quizLook: 'lienzo', gems: 'paletas',
     intro: 'De Fuendetodos a Burdeos, entre la luz y la tinta: reúne las paletas y devuelve el color a la fachada de Zaragoza.',
     sound: { base: 'assets/audio/goya/', zones: {

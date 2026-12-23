@@ -56,7 +56,7 @@ Las reglas son comunes y están en `src/core/boss.js`; lo que cambia en cada mun
 - **Dibujo:** `src/bosses/mi-enemigo.js` con `G.registerBoss`; copia `src/bosses/olvido.js`. Incluye posturas, gotas, ola, manos, cierre de la zona, objeto del poder, lo que lanza el protagonista y la barra de vida.
 - **Opcionales del dibujo:** `omen(c, k, t)` pinta el aviso del ataque `hands`, y `draw` recibe `narrow` cuando la pantalla es estrecha, para que el enemigo quepa entero.
 - **Protagonista:** `drawPower(c, pose)` en su `skin`; `pose.cast` vale 1 mientras lanza. Sin él se usa el grande con un halo.
-- **Dificultad:** los valores de `G.BOSS`, al principio de `src/core/boss.js`. Ahora es media: 8 de vida, avisos claros, 2,3 s de descanso en que tocarlo no hace daño y, al caer, conserva el daño recibido y el poder ganado vuelve a esperar en el punto de control. `tests/fighter.js` lo juega con reflejos de 0,15 a 0,7 s.
+- **Dificultad:** los valores de `G.BOSS`, al principio de `src/core/boss.js`. Ahora es media: 8 de vida, cada golpe quita una (verso o salto encima), avisos claros, a media vida un descanso tras cada ataque si no se lleva el poder, 2,3 s de descanso en que tocarlo no hace daño y, al caer, conserva el daño recibido y el poder ganado vuelve a esperar en el punto de control. `tests/fighter.js` lo juega con reflejos de 0,15 a 0,7 s.
 
 ### Medidas del nivel
 | | Valor |

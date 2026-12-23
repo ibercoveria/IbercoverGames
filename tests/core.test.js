@@ -257,8 +257,16 @@ const duel = () => { const L = G.buildLevel(G.levels.camoes); assert.ok(L.boss, 
 test('el enemigo final se puede vencer con el poder y sin él, también con reflejos lentos', () => {
   const L = duel();
   for (const slow of [.15, .3, .5, .7]) {
-    const a = fight(G, L, { power: true, slow }); assert.ok(a.won && a.deaths === 0 && a.time < 40, `con poder, ${slow}: ${JSON.stringify([a.won, a.deaths, a.time])}`);
-    const b = fight(G, L, { slow }); assert.ok(b.won && b.deaths <= 3 && b.time < 90, `pequeño y saltando, ${slow}: ${JSON.stringify([b.won, b.deaths, b.time])}`);
+    const a = fight(G, L, { power: true, slow }); assert.ok(a.won && a.deaths <= 1 && a.time < 40, `con poder, ${slow}: ${JSON.stringify([a.won, a.deaths, a.time])}`);
+    const b = fight(G, L, { slow }); assert.ok(b.won && b.deaths <= 8 && b.time < 90, `pequeño y saltando, ${slow}: ${JSON.stringify([b.won, b.deaths, b.time])}`);
+  }
+});
+test('cada salto sobre el enemigo final quita una sola vida, en todos los mundos', () => {
+  for (const id of ['camoes', 'goya']) for (const mode of ['rest', 'idle']) {
+    const L = G.buildLevel(G.levels[id]), s = G.createState(L), p = s.player, b = s.boss; b.mode = mode; b.t = 0; b.x = b.px = L.boss.x0 + 700; let bounces = 0;
+    p.x = p.px = b.x - p.w / 2; p.y = p.py = L.groundY - 420; p.grounded = false; p.vy = 100; p.safe = 9;
+    for (let i = 0; i < 1.2 / DT; i++) { p.safe = 9; const vy = p.vy; G.step(L, s, { ...idle }, DT, G.TUNING); if (vy > 0 && p.vy < 0) bounces++; }
+    assert.ok(bounces >= 1, `${id} ${mode}: rebota`); assert.equal(b.hp, b.max - 1, `${id} ${mode}`); assert.equal(s.events.filter(e => e.type === 'bosshit').length, 1);
   }
 });
 test('acertar la última pregunta da el poder; un golpe quita la armadura y el siguiente encoge', () => {

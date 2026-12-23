@@ -1,6 +1,6 @@
 // Enemigo final y superpoder de la última pregunta. Solo reglas: el dibujo de cada enemigo está en src/bosses.
 // Es igual en todos los mundos. Una sección del nivel con boss: { id, hp, calm, rage } es la zona de la pelea.
-//   calm y rage: ataques en orden, con la vida alta y a partir de la mitad. 'rest' es el descanso en que se le salta encima con facilidad.
+//   calm y rage: ataques en orden, con la vida alta y a partir de la mitad (en rage, quien no lleva el poder tiene un descanso tras cada ataque). 'rest' es el descanso en que se le salta encima con facilidad.
 // Se desactiva en todos los mundos con boss: false en src/config.js (ver buildLevel).
 (function (G) {
   const T = G.TILE; G.bosses = {}; G.registerBoss = (id, def) => { G.bosses[id] = { ...def, id }; };
@@ -11,7 +11,7 @@
     act: { spit: 1.5, slam: 1, hands: 2.3 },      // lo que dura
     rest: 2.3, idle: .4,                            // descanso y pausa entre ataques
     safe: { shot: 2, stomp: 1.7 },                // tras un golpe no recibe otro
-    damage: { shot: 1, stomp: 2 },
+    damage: { shot: 1, stomp: 1 },                // cada golpe quita una vida, sea lanzando o saltando encima (Carlos, 23-12-2026)
     enter: 3.2, far: 8.7, near: 7.5, walk: 2.2, // casillas: lo que se entra antes de que se cierre el paso, a qué distancia surge, a cuál se acerca, y su velocidad
     glob: { fly: 1.15, up: 3.1, gap: 2.7, r: 17 },  // gotas en arco: tiempo de vuelo, altura, separación y tamaño
     wave: { speed: 2.8, gain: 3.6, top: 7, w: 30, h: 44 }, // ola a ras de suelo: sale despacio y acelera, para que de cerca dé tiempo a saltarla; media anchura y altura que hacen daño
@@ -76,7 +76,8 @@
     else if (b.mode === 'idle') {
       if (Math.abs(cx - b.x) > 60) b.dir = Math.sign(cx - b.x);
       const far = Math.abs(cx - b.x) - B.near * T; if (far > 0) b.x = Math.max(lo, Math.min(hi, b.x + Math.sign(cx - b.x) * Math.min(far, B.walk * T * dt)));
-      if (b.t > B.idle && (far <= T || b.t > 3.5)) { const list = b.hp * 2 <= b.max ? w.rage : w.calm, next = list[b.step++ % list.length]; go(next); if (next !== 'rest') emit('warn', b.x, b.y - 150, { attack: next }); else emit('tired', b.x, b.y - 100); }
+      if (b.t > B.idle && (far <= T || b.t > 3.5)) { const list = b.hp * 2 > b.max ? w.calm : p.power ? w.rage : w.rage.flatMap(a => a === 'rest' ? [] : [a, 'rest']), // sin el poder solo se le puede saltar encima: descansa tras cada ataque, para que siempre haya ocasión
+           next = list[b.step++ % list.length]; go(next); if (next !== 'rest') emit('warn', b.x, b.y - 150, { attack: next }); else emit('tired', b.x, b.y - 100); }
     } else if (b.mode === 'rest') { if (b.t > B.rest) go('idle'); }
     else if (b.mode !== 'wake') { // ataques
       const q = b.t - B.warn[b.mode];
