@@ -41,18 +41,18 @@
   // simple: el pequeño, con un solo hueso por brazo y pierna y dos costillas. funda: tinta por debajo de brazos y piernas mientras cambia de tamaño.
   function esqueleto(c, J, o, simple, funda) {
     const [h1, h2, hy] = J.hip, [cx, cy, cw, ch, ce] = J.caja, [s1, t1, s2, t2] = J.hombros;
+    const brazo = (s, h, d, r, tapa) => {
+      const e = [(s[0] + h[0]) / 2 + d[0], (s[1] + h[1]) / 2 + d[1]]; if (tapa) K.limb(c, simple ? [s, mid(s, h), h] : [s, e, h], 8, 8, NEGRO);
+      if (simple) hueso(c, s, mid(s, h, .84), J.brazo[0]); else { hueso(c, s, Math.hypot(e[0] - s[0], e[1] - s[1]) > 9 ? mid(s, e, .88) : e, J.brazo[0]); hueso(c, mid(e, h, .14), mid(e, h, .8), J.brazo[1]); } mano(c, h, r, J.mano);
+    };
+    brazo([s2, t2], J.delante, J.codos.slice(2), J.giro[1], funda); // el brazo del lado de la cara, al fondo
     [h1, h2].forEach((h, i) => {
       const f = J.pies[i], t = [f[0] - 1, f[1] - 5 - (simple ? 0 : 3)], k = [(h + f[0]) / 2 + 5, (hy + f[1]) / 2 - 4], a = [h, hy]; if (funda) K.limb(c, simple ? [a, mid(a, t), t] : [a, k, t], 11, 11, NEGRO);
       if (simple) hueso(c, a, t, J.pierna[0]); else { hueso(c, a, mid(a, k, .9), J.pierna[0]); hueso(c, mid(k, t, .1), t, J.pierna[1]); } if (funda) { c.save(); c.translate(f[0], f[1]); c.rotate(f[2]); D.round(c, -10 * J.pie, -10 * J.pie, 24 * J.pie, 13 * J.pie, 6 * J.pie, NEGRO); c.restore(); } pie(c, f, J.pie);
     });
     costillas(c, cx, cy, cw, ch, simple ? 2 : 4, ce); if (simple) D.ellipse(c, cx, J.pelvis[1], 9, 6, NEGRO); pelvis(c, ...J.pelvis); if (!simple) for (const k of [-1, 1]) K.limb(c, [[cx + k * 2, cy], [cx + k * (cw - 1.5), cy - 1]], 2.8, 2, HUESO); // clavículas
-    const brazo = (s, h, d, r, tapa) => {
-      const e = [(s[0] + h[0]) / 2 + d[0], (s[1] + h[1]) / 2 + d[1]]; if (tapa) K.limb(c, simple ? [s, mid(s, h), h] : [s, e, h], 8, 8, NEGRO);
-      if (simple) hueso(c, s, mid(s, h, .84), J.brazo[0]); else { hueso(c, s, Math.hypot(e[0] - s[0], e[1] - s[1]) > 9 ? mid(s, e, .88) : e, J.brazo[0]); hueso(c, mid(e, h, .14), mid(e, h, .8), J.brazo[1]); } mano(c, h, r, J.mano);
-    };
-    brazo([s1, t1], J.atras, J.codos.slice(0, 2), J.giro[0], funda); if (!simple) brazo([s2, t2], J.delante, J.codos.slice(2), J.giro[1], funda);
-    const [x, y, s] = J.craneo, cuello = cy - y - 22 * s; if (cuello > 7) D.round(c, 0, y + 20 * s, 5, 9, 2, HUESO); calavera(c, x + o.x, y + o.y, s, o.boca * J.boca, o.guino);
-    if (simple) brazo([s2, t2], J.delante, J.codos.slice(2), J.giro[1], true); // el del pequeño pasa por delante de la mandíbula
+    const [x, y, s] = J.craneo, cuello = cy - y - 22 * s; if (cuello > 7) D.round(c, 0, y + 20 * s, 5, 9, 2, HUESO); if (simple) D.ellipse(c, x + .5, y + 1, 22.5 * s, 24 * s, NEGRO); calavera(c, x + o.x, y + o.y, s, o.boca * J.boca, o.guino);
+    brazo([s1, t1], J.atras, J.codos.slice(0, 2), J.giro[0], funda); // y el del lado de la espalda, delante
   }
 
   const PIES = [[[-14, 3, .25], [15, 3, -.25]], [[-12, 0, .5], [17, -1, -.55]]]; // piernas abiertas, que se agitan

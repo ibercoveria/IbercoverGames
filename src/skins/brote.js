@@ -5,7 +5,7 @@
     const body = '#ff5a4e', dark = '#c92b3c', light = '#ff9a7d', ink = '#3a1430';
     const [f1, f2] = G.limbs.feet(p), [h1, h2] = G.limbs.hands(p), bob = p.grounded ? Math.abs(Math.sin(p.phase)) * 4 * p.speed + Math.sin(p.t * 2.6) * 1 : 0;
     const boot = ([x, y, r]) => { c.save(); c.translate(x, y); c.rotate(r); D.round(c, -9, -11, 21, 12, [7, 9, 4, 4], '#5b2a86'); D.round(c, -9, -3, 21, 4, 2, '#ffd23e'); c.restore(); };
-    D.line(c, [[-6, -16], [f1[0], f1[1] - 8]], dark, 7); boot(f1);
+    D.line(c, [[6, -16], [f2[0], f2[1] - 8]], dark, 7); boot(f2);
     const far = [h2[0] + 5, h2[1]]; D.line(c, [[14, -30 - bob], far], dark, 7); D.circle(c, far[0], far[1], 6.5, '#ffd23e'); // el brazo del lado de la cara, detrás del cuerpo para no taparla
     c.save(); c.translate(0, -bob); c.rotate(p.lean * .16);
     const sway = -p.speed * 15 + Math.sin(p.t * 3) * 2 , lift = p.air * 12; // hojas
@@ -19,7 +19,7 @@
     for (const x of [4, 16]) { D.ellipse(c, x, -40, 5.6, 8 * e, '#fff'); if (!p.blink) D.ellipse(c, x + 1.6, -39 + ly, 3, 4.8, ink); }
     c.beginPath(); c.arc(11, -28, p.anim === 'jump' || p.anim === 'win' ? 4.5 : 4, 0, Math.PI); c.fillStyle = ink; c.fill();
     c.restore();
-    D.line(c, [[6, -16], [f2[0], f2[1] - 8]], body, 7); boot(f2);
+    D.line(c, [[-6, -16], [f1[0], f1[1] - 8]], body, 7); boot(f1);
     D.line(c, [[-13, -31 - bob], h1], dark, 9); D.line(c, [[-13, -31 - bob], h1], body, 6); D.circle(c, h1[0], h1[1], 6.5, '#ffd23e'); // y el de la espalda, delante
   } });
 })(globalThis.G ??= {});

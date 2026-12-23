@@ -7,6 +7,8 @@
   G.registerSkin = (id, def) => { G.skins[id] = { ...def, id }; };
 
   // Piernas y brazos comunes para personajes dibujados por código.
+  // Perspectiva: miran a la derecha y se les ve la cara, así que el brazo y la pierna de ese lado están al fondo (detrás del cuerpo, en tono oscuro) y los del lado de la espalda, delante, con el hombro a la vista.
+  // El primer pie y la primera mano son los de delante; cada brazo se mueve al revés que su pierna.
   G.limbs = {
     feet(p, stride = 15) {
       if (p.feet) return p.feet; // postura impuesta (golpe de rayos X)
@@ -19,7 +21,7 @@
       if (p.anim === 'win') return [[-27, -56], [27, -56]];
       if (!p.grounded) return p.air < 0 ? [[-22, -20], [24, -48]] : [[-27, -44], [27, -42]];
       if (p.anim === 'skid') return [[-24, -38], [16, -36]];
-      const k = p.speed; return [[-20 - Math.sin(p.phase) * -16 * k, -22 - k * 5], [21 - Math.sin(p.phase) * 11 * k, -20 - k * 2]];
+      const k = p.speed; return [[-20 - Math.sin(p.phase) * 16 * k, -22 - k * 5], [21 + Math.sin(p.phase) * 11 * k, -20 - k * 2]];
     }
   };
 
