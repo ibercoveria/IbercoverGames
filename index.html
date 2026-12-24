@@ -33,7 +33,7 @@ addEventListener('load', () => { try { if (entera) sessionStorage.removeItem('re
 <canvas id="game" aria-label="Juego de plataformas"></canvas>
 
 <header id="hud">
-  <p><i class="coin"></i><span id="coins" aria-label="Monedas"></span> <canvas id="gem" aria-hidden="true"></canvas><span id="gems" aria-label="Gemas"></span> <i class="ask"></i><span id="hits" aria-label="Aciertos"></span></p>
+  <p class="got"><span><i class="coin"></i><span id="coins" aria-label="Monedas"></span></span> <span><canvas id="gem" aria-hidden="true"></canvas><span id="gems" aria-label="Gemas"></span></span> <span><canvas id="foe" aria-hidden="true"></canvas><span id="foes" aria-label="Enemigos eliminados"></span></span> <span><i class="ask"></i><span id="hits" aria-label="Aciertos"></span></span></p>
   <p class="end"><span id="time" aria-label="Tiempo"></span> <small>Caídas <span id="falls"></span></small></p>
 </header>
 <button id="gear" type="button" aria-label="Ajustes" aria-expanded="false" aria-controls="panel"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9.4" stroke-width="3.2" stroke-dasharray="3.69 3.69"/><circle cx="12" cy="12" r="5.9" stroke-width="4.4"/></svg></button>

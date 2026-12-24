@@ -14,21 +14,22 @@
   let world, level, state, view, deck, look = { theme: null, skin: null }, mode, acc = 0, last = 0, pending = false, wonAt = 0, slow = null, warp = 1;
   const setMode = m => { if (m !== 'play') { fingers.clear(); press(); } mode = document.body.dataset.mode = m; $('gear').setAttribute('aria-expanded', m === 'pause'); G.input.active = m === 'play'; G.input.clear(); if (native) guard(); };
 
-  const open = id => !G.online || G.online.open(id), lab = () => !!world.sandbox && (!G.online || G.online.admin); // en la versión pública, solo los administradores ven las herramientas
+  const open = id => !G.online || G.online.open(id), lab = () => !G.online || G.online.owner; // escenario, protagonista y colisiones: en la versión pública, solo el dueño (Carlos, 2026-12-24)
   // Degradado del fondo: solo lo cambia el dueño, y vale para todo el mundo (los controles están en online/pantallas.js). Los demás ni ven la opción.
   const haze = (v = G.online?.mist ?? 100) => { view.mist = v / 100; $('mist').hidden = !G.online?.owner; $('mist').textContent = `Degradado: ${v} %`; };
   function load(id) {
+    if (world?.id !== id || !lab()) { look = { theme: null, skin: null }; $('boxes').setAttribute('aria-pressed', false); } // lo que elige el dueño vale para ese mundo, hasta que cambia a otro
     world = G.worlds[id]; cfg.world = id; level = G.buildLevel(G.levels[world.levelId]); state = G.createState(level);
-    const box = world.sandbox; if (!box) { look = { theme: null, skin: null }; $('boxes').setAttribute('aria-pressed', false); } // solo el mundo de prueba deja elegir
-    $('lab').hidden = !lab(); $('play').disabled = !open(id); $('quiz').dataset.look = world.quizLook || 'simbolo';
+    $('play').disabled = !open(id); $('quiz').dataset.look = world.quizLook || 'simbolo';
     view = G.createRenderer($('game'), level, { themeId: world.themeId, skinId: look.skin || world.skinId, force: look.theme }); view.debug = $('boxes').getAttribute('aria-pressed') === 'true'; haze();
-    $('intro').textContent = open(id) ? world.intro || '' : `Supera «${G.worlds[G.online.before(id)].name}» para abrir este mundo.`; G.menu.select(id); pressed('theme', look.theme); pressed('skin', look.skin || world.skinId); gemIcon(); $('gems').setAttribute('aria-label', world.gems || 'Gemas'); save();
+    $('intro').textContent = open(id) ? world.intro || '' : `Supera «${G.worlds[G.online.before(id)].name}» para abrir este mundo.`; G.menu.select(id); pressed('theme', look.theme); pressed('skin', look.skin || world.skinId); icons(); $('gems').setAttribute('aria-label', world.gems || 'Gemas'); save();
   }
 
   // --- Selectores
   const pressed = (kind, id) => document.querySelectorAll(`[data-kind=${kind}]`).forEach(b => b.setAttribute('aria-pressed', b.dataset.id === String(id)));
-  const themeIds = [null, ...new Set(Object.values(G.worlds).flatMap(w => w.sandbox?.themes || []))], skinIds = Object.keys(G.skins);
-  const setTheme = id => { look.theme = id; view.force(id); gemIcon(); pressed('theme', id); };
+  const scenes = order.map(id => [G.worlds[id].name, [...new Set([...(G.worlds[id].sandbox?.themes || []), ...G.buildLevel(G.levels[G.worlds[id].levelId]).zones.map(z => z.themeId || G.worlds[id].themeId)])]]); // los escenarios de cada mundo, en su orden; sandbox añade los que ningún nivel usa
+  const themeIds = [null, ...scenes.flatMap(([, ids]) => ids)], skinIds = Object.keys(G.skins);
+  const setTheme = id => { look.theme = id; view.force(id); icons(); pressed('theme', id); };
   const setSkin = id => { look.skin = id; view.setSkin(id); pressed('skin', id); };
   const picker = (box, kind, ids, name, dot, act) => $(box).append(...ids.map(id => {
     const b = el('button', { type: 'button', onclick: () => act(id) }), d = dot(id); b.dataset.kind = kind; b.dataset.id = id;
@@ -36,7 +37,8 @@
   }));
   const swatch = id => { const P = G.themes[id]?.palette; return P && `linear-gradient(${P.sky[1]} 55%, ${P.cap} 55% 72%, ${P.ground} 72%)`; };
   G.menu.projects($('worlds'), order.map(id => G.worlds[id]), id => load(id));
-  picker('themes', 'theme', themeIds, id => id ? G.themes[id].name : 'El del mundo', swatch, setTheme);
+  const scenery = ids => picker('themes', 'theme', ids, id => id ? G.themes[id].name : 'El del mundo', swatch, setTheme);
+  scenery([null]); for (const [name, ids] of scenes) { $('themes').append(el('h3', { textContent: name })); scenery(ids); }
   picker('skins', 'skin', skinIds, id => G.skins[id].name, id => G.skins[id].accent, setSkin);
 
   // --- Partida
@@ -177,7 +179,7 @@
   $('controls-go').onclick = learnt; $('controls-see').onclick = () => controls('pause');
   const begin = () => { start(); if (desk() && !cfg.keys) controls('start'); else if (!cfg.points) points('start'); };
   // La rueda detiene la partida y enseña las opciones; la música sigue.
-  const pause = on => { if (mode !== (on ? 'play' : 'pause')) return; setMode(on ? 'pause' : 'play'); if (on) $('resume').focus({ preventScroll: true }); else document.activeElement?.blur(); };
+  const pause = on => { if (mode !== (on ? 'play' : 'pause')) return; $('lab').hidden = !lab(); setMode(on ? 'pause' : 'play'); if (on) $('resume').focus({ preventScroll: true }); else document.activeElement?.blur(); };
   $('play').onclick = begin; $('again').onclick = $('restart').onclick = $('replay').onclick = start; $('exit').onclick = $('back').onclick = $('home').onclick = menu; $('ranks').onclick = () => board(world.id); $('how').onclick = () => { setMode('help'); $('ready').focus({ preventScroll: true }); }; $('ready').onclick = menu;
   $('skip').onclick = () => board(world.id);
   $('mute').onclick = mute; G.online?.onMist(() => haze()); $('boxes').onclick = boxes; $('gear').onclick = () => pause(mode === 'play'); $('resume').onclick = $('game').onclick = () => pause(false);
@@ -213,16 +215,20 @@
   addEventListener('blur', letGo); document.addEventListener('visibilitychange', letGo);
 
   // --- Bucle
-  // El marcador lleva el mismo dibujo que se recoge en el mundo, con el contorno oscuro de los demás iconos.
-  function gemIcon() {
-    const S = 96, k = $('gem'), Q = view.theme, pic = document.createElement('canvas'), c = pic.getContext('2d'), o = k.getContext('2d'); k.width = k.height = pic.width = pic.height = S;
-    c.translate(S / 2, S / 2); c.scale(1.28, 1.28); G.draw.unlit(() => Q.entities.gem(c, Q.palette, 0, 0));
+  // El marcador lleva el mismo dibujo que se recoge, o se pisa, en el mundo, con el contorno oscuro de los demás iconos.
+  function icons() {
+    icon('gem', (c, Q) => { c.scale(1.28, 1.28); Q.entities.gem(c, Q.palette, 0, 0); });
+    icon('foe', (c, Q) => { c.translate(0, 27); c.scale(1.02, 1.02); Q.entities.enemy(c, Q.palette, 0, false); });
+  }
+  function icon(id, draw) {
+    const S = 96, k = $(id), Q = view.theme, pic = document.createElement('canvas'), c = pic.getContext('2d'), o = k.getContext('2d'); k.width = k.height = pic.width = pic.height = S;
+    c.translate(S / 2, S / 2); G.draw.unlit(() => draw(c, Q));
     for (let a = 0; a < 24; a++) o.drawImage(pic, Math.cos(a * Math.PI / 12) * 8, Math.sin(a * Math.PI / 12) * 8);
     o.globalCompositeOperation = 'source-in'; o.fillStyle = getComputedStyle(document.documentElement).getPropertyValue('--noche') || '#0d0b1e'; o.fillRect(0, 0, S, S); o.globalCompositeOperation = 'source-over'; o.drawImage(pic, 0, 0);
   }
   const got = a => a.filter(Boolean).length, shownText = {}, text = (id, v) => { if (shownText[id] !== v) $(id).textContent = shownText[id] = v; };
   function hud() {
-    text('coins', String(got(state.coins))); text('gems', `${got(state.gems)}/${level.gems.length}`);
+    text('coins', String(got(state.coins))); text('gems', `${got(state.gems)}/${level.gems.length}`); text('foes', `${state.stomps}/${level.enemies.length}`);
     text('hits', `${state.right}/${level.blocks.filter(b => b.type === 'question').length}`); text('time', G.clock(state.time)); text('falls', String(state.deaths)); if ($('crouch').hidden === state.player.big) $('crouch').hidden = !state.player.big;
   }
   // Golpe de un enemigo o una trampa: el juego se para un instante en el fotograma anterior y el protagonista enseña el esqueleto. Las caídas no lo llevan.
@@ -250,6 +256,7 @@
   // En el menú se va preparando la partida: un paso cada pocos fotogramas, cuando ya se ha dejado de cambiar de mundo. Al final se dibuja uno, que no se ve, para que el primero de la partida no sea el más lento.
   let settled = {}, step = 0; const ready = now => { if (view !== settled.view) settled = { view, at: now, left: true }; if (settled.left && now - settled.at > 400 && now - step > 60) { step = now; settled.left = view.prepare(); if (!settled.left) view.draw(state, 1, 0, tune, true); } };
   function frame(now) {
+    requestAnimationFrame(frame); // lo primero: si un dibujo fallara, el juego no se queda parado para siempre
     if (!G.manual) {
       const dt = Math.min(.05, (now - last) / 1000 || 0); last = now;
       const inp = mode === 'play' ? G.input.read() : still();
@@ -263,7 +270,6 @@
       if (brand() || mode === 'board') { G.menu.draw(dt); ready(now); } else { view.wait = mode === 'points' || mode === 'controls'; view.draw(shock ? shock.s : state, shock ? 1 : acc / DT, mode === 'pause' || (mode === 'points' || mode === 'controls') && from === 'pause' ? 0 : dt, tune); hud(); }
       tint(now);
     }
-    requestAnimationFrame(frame);
   }
   addEventListener('resize', () => { view.resize(); settled = {}; G.menu.resize(); scrollTo(0, 0); });
   // Al mantener pulsado, iOS saca la lupa y el menú de copiar aunque el botón no tenga texto: se corta en los mandos y en la escena.

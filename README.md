@@ -105,7 +105,7 @@ De las plataformas de este apartado, solo las colgadas (`swing`) cuentan como su
 
 Piezas que cuentan la historia: `decor: [{ x: 3, kind: 'hito', text: ['Roma', '1770'] }]` en una sección coloca un dibujo fijo en el suelo de esa columna, sin efecto en el juego. Lo pinta `entities.decor(c, P, d, s, t)`, con `s` en segundos desde que el jugador se acercó (0 si aún no), para animarlo una vez. `room` es el espacio que se deja sin adornos alrededor. Ejemplo: `src/themes/goya-vida.js`. El protagonista recibe `pose.theme`, el escenario en que está, por si cambia de aspecto durante el recorrido. `stay: true` en una capa hace que lo que pinta `live` se hunda con ella al salir, en lugar de desvanecerse.
 
-Manejo: `src/core/tuning.js` contiene las velocidades y saltos del Super Mario Bros. original, con aceleración y frenada más rápidas, y es igual en todos los mundos. `sandbox: { themes: [...] }` en un mundo permite cambiar de escenario y protagonista (solo lo lleva el de prueba).
+Manejo: `src/core/tuning.js` contiene las velocidades y saltos del Super Mario Bros. original, con aceleración y frenada más rápidas, y es igual en todos los mundos. En la pausa, el dueño puede cambiar de escenario y de protagonista y ver las colisiones, en todos los mundos; nadie más ve esas opciones, tampoco los administradores. La lista sale de los niveles; `sandbox: { themes: [...] }` en un mundo le añade escenarios que ningún nivel usa.
 
 Entre dos escenarios el fondo cambia poco a poco durante unas 31 casillas: el cielo pasa de uno a otro, las capas nuevas emergen por delante y, detrás de ellas, se hunden las viejas. El fondo sigue al jugador a su propio ritmo (`src/view/backdrop.js`): tiene una velocidad máxima y no reacciona a idas y vueltas cortas.
 
