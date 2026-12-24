@@ -62,6 +62,7 @@
     });
     if (!L.start || !L.goal) throw new Error('El nivel necesita una salida (P) y una meta (G)');
     L.width = L.cols * T; L.height = L.rows * T;
+    L.checkpoints.sort((a, b) => a.x - b.x); // se leen fila a fila: sin ordenar, un control en alto quedaba antes que otros más atrás y no guardaba el avance
     L.par = def.par ? def.par + sections.reduce((a, s) => a + (s.par || 0), 0) : Math.round(L.cols / 3.2); L.lastBox = L.blocks.findLastIndex(b => b.type === 'question'); // segundos de una buena partida
 
     // Una plataforma que se hunde se para al llegar al suelo o a una caja, si los tiene debajo.

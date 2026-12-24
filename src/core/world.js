@@ -166,7 +166,10 @@
     const p = s.player;
     emit('die', p.x + p.w / 2, Math.min(p.y + p.h / 2, L.height));
     s.deaths++;
-    s.enemies = freshEnemies(L); s.balls.fill(-1);
+    // Se repite solo la pantalla que empieza en el último control: ahí vuelven los enemigos y se descuentan los que ya se habían eliminado.
+    // Los eliminados antes de ese punto no vuelven, aunque se retroceda, y siguen contando (Carlos, 2026-12-24).
+    const from = s.checkpoint < 0 ? -Infinity : L.checkpoints[s.checkpoint].x; s.enemies = freshEnemies(L); s.balls.fill(-1);
+    L.enemies.forEach((o, i) => { if (!s.downed[i]) return; if (o.x < from) s.enemies[i].alive = false; else { s.downed[i] = false; s.stomps--; } });
     for (const m of s.movers) m.sink = m.fall = m.free = 0;
     p.big = p.crouch = p.power = false; p.h = SMALL; p.cast = 0; G.resetBoss(L, s);
     placePlayer(p, s.checkpoint < 0 ? L.start : L.checkpoints[s.checkpoint]);

@@ -24,4 +24,15 @@ test('la repetición da la misma marca y rechaza lo manipulado', () => {
   assert.equal(G.replay({ ...data, runs: [0, 0, 1e9] }).why, 'larga');
   assert.equal(G.replay({ ...data, runs: [0, .5, 1] }).why, 'formato');
 });
-test('un enemigo puntúa una sola vez aunque vuelva tras una caída', () => { const L = G.buildLevel(G.levels.goya), s = G.createState(L); G.countStomp(s, 0); G.countStomp(s, 0); G.countStomp(s, 1); assert.equal(s.stomps, 2); });
+test('un enemigo puntúa una sola vez', () => { const L = G.buildLevel(G.levels.goya), s = G.createState(L); G.countStomp(s, 0); G.countStomp(s, 0); G.countStomp(s, 1); assert.equal(s.stomps, 2); });
+test('al caer vuelven, y se descuentan, solo los enemigos desde el último control; los anteriores siguen eliminados', () => {
+  for (const w of Object.values(G.worlds)) {
+    const L = G.buildLevel(G.levels[w.levelId]), step = s => G.step(L, s, { x: 0, jump: false, jumpPressed: false }, 1 / 120, G.TUNING), fall = s => { s.player.y = L.height + 50; s.player.grounded = false; step(s); };
+    for (let c = -1; c < L.checkpoints.length; c++) {
+      const s = G.createState(L), from = c < 0 ? -Infinity : L.checkpoints[c].x, before = L.enemies.filter(e => e.x < from).length; s.checkpoint = c;
+      L.enemies.forEach((e, i) => { s.enemies[i].alive = false; G.countStomp(s, i); });
+      for (let n = 1; n <= 2; n++) { fall(s); assert.equal(s.deaths, n); assert.equal(s.stomps, before); L.enemies.forEach((e, i) => { assert.equal(s.enemies[i].alive, e.x >= from); assert.equal(s.downed[i], e.x < from); }); }
+      const k = L.enemies.findIndex(e => e.x >= from); if (k >= 0) { G.countStomp(s, k); assert.equal(s.stomps, before + 1); } // eliminado otra vez, vuelve a contar una sola vez
+    }
+  }
+});

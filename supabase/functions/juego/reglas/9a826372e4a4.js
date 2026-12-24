@@ -110,6 +110,7 @@ export default (function (globalThis) {
     });
     if (!L.start || !L.goal) throw new Error('El nivel necesita una salida (P) y una meta (G)');
     L.width = L.cols * T; L.height = L.rows * T;
+    L.checkpoints.sort((a, b) => a.x - b.x); // se leen fila a fila: sin ordenar, un control en alto quedaba antes que otros más atrás y no guardaba el avance
     L.par = def.par ? def.par + sections.reduce((a, s) => a + (s.par || 0), 0) : Math.round(L.cols / 3.2); L.lastBox = L.blocks.findLastIndex(b => b.type === 'question'); // segundos de una buena partida
 
     // Una plataforma que se hunde se para al llegar al suelo o a una caja, si los tiene debajo.
@@ -220,8 +221,8 @@ export default (function (globalThis) {
     });
   };
 
-  // Balas: quien las pisa rebota y las tumba; si no, hacen daño. ctx: { emit, hurt(), bounce() }
-  G.stepBalls = function (L, s, dt, { emit, hurt, bounce }) {
+  // Balas: quien las pisa rebota y las tumba; si no, hacen daño. ctx: { emit, hurt(), bounce(), treads(y) }
+  G.stepBalls = function (L, s, dt, { emit, hurt, bounce, treads }) {
     const p = s.player, r = R.ball.r;
     L.cannons.forEach((d, i) => {
       const o = G.ballAt(d, s.clock), was = G.ballAt(d, s.clock - dt);
@@ -229,7 +230,7 @@ export default (function (globalThis) {
       if (was?.phase === 'fly' && o?.phase !== 'fly' && s.balls[i] !== was.n) emit('ballend', was.x, was.y, { index: i });
       if (o?.phase !== 'fly' || s.balls[i] === o.n || s.won) return;
       if (Math.abs(o.x - (p.x + p.w / 2)) > r + p.w / 2 - 6 || p.y + p.h < o.y - r || p.y > o.y + r - 4) return;
-      if (p.vy > 0 && p.py + p.h <= o.y + 4) { s.balls[i] = o.n; bounce(); emit('ballhit', o.x, o.y, { index: i }); } else hurt();
+      if (treads(o.y + 4)) { s.balls[i] = o.n; bounce(); emit('ballhit', o.x, o.y, { index: i }); } else hurt();
     });
   };
   // Enemigo volador: avanza y vuelve como los demás, subiendo y bajando.
@@ -376,7 +377,7 @@ export default (function (globalThis) {
   function placePlayer(p, spot) {
     p.x = p.px = spot.x - p.w / 2; p.y = p.py = spot.y - p.h;
     p.vx = p.vy = 0; p.grounded = true; p.ride = -1; p.jumping = false;
-    p.coyote = p.buffer = 0; p.facing = 1; p.safe = 0.5; p.run = false; p.leap = 0;
+    p.coyote = p.buffer = 0; p.facing = 1; p.safe = 0.5; p.run = false; p.leap = 0; p.sprung = 0;
   }
 
   G.createState = function (L) {
@@ -467,11 +468,12 @@ export default (function (globalThis) {
   // El símbolo que suelta una caja: asoma despacio y echa a andar. Cae, rebota en las paredes y se pierde si cae a un hueco.
   const PARTY = G.PARTY = { beat: .42, hops: 7, time: 3.9 }; // celebración: segundos por golpe, saltos y duración total
   const RISE = .9, ITEM = 44; G.CARRY = 34; // altura sobre la cabeza a la que acompaña el símbolo
-  function sprout(L, s, i, tune) {
+  G.coin = (a, b) => { let h = Math.imul(a + 1, 0x9e3779b1) ^ Math.imul(b + 1, 0x85ebca6b); h = Math.imul(h ^ h >>> 15, 0x2c1b3c6d); h ^= h >>> 13; return h & 1 ? 1 : -1; }; // cara o cruz a partir de dos números enteros
+  function sprout(L, s, i) {
     const b = L.blocks[i], make = dir => ({ block: i, t: 0, w: ITEM, h: ITEM, x: b.x - ITEM / 2, y: b.y - ITEM / 2, px: b.x - ITEM / 2, py: b.y - ITEM / 2, dir, vy: 0, grounded: false });
-    // Sale hacia el lado por el que tarda más de 5 s en caerse, mejor a la derecha. Si no hay ninguno, a la derecha igualmente.
-    const lasts = dir => { const it = make(dir); for (let q = 0; q < 6; q += 1 / 30) if (!moveItem(L, s, it, 1 / 30, tune)) return false; return true; };
-    return make(lasts(1) || !lasts(-1) ? 1 : -1);
+    // Sale al azar hacia un lado u otro, en todas las cajas por igual. Si va hacia un precipicio, cae y se pierde (Carlos, 2026-12-23).
+    // El azar sale del instante exacto del golpe: nadie puede preverlo al jugar y, al repetir la partida en el servidor, da lo mismo.
+    return make(G.coin(Math.round(s.clock * 120), i));
   }
   function moveItem(L, s, it, dt, tune) { // devuelve false cuando se ha perdido
     it.px = it.x; it.py = it.y; it.t += dt;
@@ -492,7 +494,7 @@ export default (function (globalThis) {
     if (i < 0) return;
     const b = L.blocks[i], top = b.r * T;
     s.enemies.forEach((e, k) => { if (e.alive && Math.abs(e.y + e.h - top) < 3 && e.x + e.w > b.x - 32 && e.x < b.x + 32) kill(s, e, k, emit); });
-    if (b.type === 'question' && s.blocks[i] === FRESH) { s.blocks[i] = USED; s.items.push(sprout(L, s, i, tune)); emit('sprout', b.x, b.y, { index: i }); }
+    if (b.type === 'question' && s.blocks[i] === FRESH) { s.blocks[i] = USED; s.items.push(sprout(L, s, i)); emit('sprout', b.x, b.y, { index: i }); }
     else if (b.type === 'brick' && p.big) { s.blocks[i] = BROKEN; emit('break', b.x, b.y, { index: i }); }
     else emit('bump', b.x, b.y, { index: i });
   }
@@ -526,7 +528,10 @@ export default (function (globalThis) {
     const p = s.player;
     emit('die', p.x + p.w / 2, Math.min(p.y + p.h / 2, L.height));
     s.deaths++;
-    s.enemies = freshEnemies(L); s.balls.fill(-1);
+    // Se repite solo la pantalla que empieza en el último control: ahí vuelven los enemigos y se descuentan los que ya se habían eliminado.
+    // Los eliminados antes de ese punto no vuelven, aunque se retroceda, y siguen contando (Carlos, 2026-12-24).
+    const from = s.checkpoint < 0 ? -Infinity : L.checkpoints[s.checkpoint].x; s.enemies = freshEnemies(L); s.balls.fill(-1);
+    L.enemies.forEach((o, i) => { if (!s.downed[i]) return; if (o.x < from) s.enemies[i].alive = false; else { s.downed[i] = false; s.stomps--; } });
     for (const m of s.movers) m.sink = m.fall = m.free = 0;
     p.big = p.crouch = p.power = false; p.h = SMALL; p.cast = 0; G.resetBoss(L, s);
     placePlayer(p, s.checkpoint < 0 ? L.start : L.checkpoints[s.checkpoint]);
@@ -567,7 +572,7 @@ export default (function (globalThis) {
     // --- Salto
     p.coyote = p.grounded ? tune.coyote : p.coyote - dt;
     p.buffer = input.jumpPressed && !s.won ? tune.buffer : p.buffer - dt;
-    p.safe -= dt;
+    p.safe -= dt; p.sprung = Math.max(0, p.sprung - dt);
     if (p.grounded) p.leap = tune.jumps.findLastIndex(j => Math.abs(p.vx) >= j.from * T - 1);
     const leap = tune.jumps[p.leap];
     if (p.buffer > 0 && p.coyote > 0) {
@@ -612,7 +617,9 @@ export default (function (globalThis) {
       else if (p.big) { p.big = false; resize(L, s, false); p.safe = tune.hurtSafe; emit('hurt', p.x + p.w / 2, p.y + p.h / 2); } else s.dying = true;
     };
 
-    const bounce = () => { p.vy = -(input.jump ? tune.stomp : tune.stompLow) * T; p.leap = 0; p.jumping = p.grounded = false; };
+    const bounce = () => { p.vy = -(input.jump ? tune.stomp : tune.stompLow) * T; p.leap = 0; p.jumping = p.grounded = false; p.sprung = .12; };
+    // ¿Pisa algo cuyo borde de arriba está en y? Vale mientras cae y también justo después de rebotar en otro: si hay varios juntos, caen todos.
+    const treads = y => (p.vy > 0 || p.sprung > 0) && p.py + p.h <= y;
 
     // --- Enemigos
     s.enemies.forEach((e, i) => {
@@ -625,7 +632,7 @@ export default (function (globalThis) {
         || (nx + e.w / 2 - L.enemies[i].x) * e.dir > (e.fly ? G.TRAPS.fly.reach : 3.5) * T;
       if (blocked) e.dir *= -1; else e.x = nx;
       if (s.won || p.x + p.w < e.x + 6 || p.x > e.x + e.w - 6 || p.y + p.h < e.y || p.y > e.y + e.h) return;
-      if (p.vy > 0 && p.py + p.h <= e.y + e.h * .6) {
+      if (treads(e.y + e.h * .6)) {
         bounce(); kill(s, e, i, emit);
       } else hurt();
     });
@@ -637,7 +644,7 @@ export default (function (globalThis) {
       if (!s.won && Math.abs(d.x - cx) < 13 + p.w / 2 && q.y > p.y + 4 && q.y - 40 < p.y + p.h) hurt();
     });
 
-    G.stepBalls(L, s, dt, { emit, hurt, bounce });
+    G.stepBalls(L, s, dt, { emit, hurt, bounce, treads });
     G.stepBoss(L, s, input, dt, tune, { emit, hurt, power() { p.power = p.big = true; resize(L, s, false); p.safe = Math.max(p.safe, 1); } });
 
     // --- Recoger, puntos de control, meta
@@ -670,26 +677,31 @@ export default (function (globalThis) {
 })(globalThis.G ??= {});
 // Puntuación. Un solo sitio para decidir cuánto vale cada cosa.
 (function (G) {
-  G.POINTS = { coin: 50, gem: 500, stomp: 100, right: 1000, streak: 250, death: -250, finish: 1000, boss: 2000, time: 5000 };
+  G.POINTS = { coin: 50, gem: 500, stomp: 100, right: 1000, streak: 250, death: -250, finish: 1000, boss: 2000, time: 5000, full: 5000 };
   // El tiempo siempre cuenta: P.time al acabar en el tiempo de referencia del nivel (par), el doble en la mitad y la mitad en el doble.
   G.timePoints = (par, time) => Math.round(G.POINTS.time * par / Math.max(1, time));
   // Marcas guardadas con la fórmula anterior (40 puntos por segundo bajo la referencia): mismas partidas, con los puntos de tiempo de ahora.
   G.SCORE_V = 2;
   G.upgradeScore = (e, par) => e.v === G.SCORE_V || !par ? e : { ...e, v: G.SCORE_V, score: Math.max(0, e.score - Math.max(0, Math.round((par - e.time) * 40)) + G.timePoints(par, e.time)) };
-  // Devuelve el total y el desglose que se enseña al llegar a la meta.
+  // Camino perfecto: todas las monedas y objetos, todos los enemigos (el final incluido) y todas las preguntas acertadas, sin morir ni una vez. El tiempo no cuenta, y encoger por un golpe no es morir.
+  const n = a => a.filter(Boolean).length, asks = L => L.blocks.filter(b => b.type === 'question').length;
+  G.complete = (L, s) => !s.deaths && n(s.coins) === L.coins.length && n(s.gems) === L.gems.length && s.stomps === L.enemies.length && s.right === asks(L) && (!L.boss || s.beaten);
+  // Devuelve el total y el desglose que se enseña al llegar a la meta: [nombre, cantidad, puntos, ¿conseguido entero?].
   G.score = function (L, s, gemName = 'gemas') {
-    const P = G.POINTS, n = a => a.filter(Boolean).length, coins = n(s.coins), gems = n(s.gems);
+    const P = G.POINTS, full = G.complete(L, s), of = (name, got, all, pts) => [name, `${got} de ${all}`, got * pts, all > 0 && got === all];
     const parts = [
-      ['Aciertos', `${s.right} de ${L.blocks.filter(b => b.type === 'question').length}`, s.right * P.right],
+      of('Aciertos', s.right, asks(L), P.right),
       ['Mejor racha', String(s.bestStreak), Math.max(0, s.bestStreak - 1) * P.streak],
       ['Tiempo', G.clock(s.time), G.timePoints(L.par, s.time)],
       ['Llegar a la meta', '', P.finish],
-      ...(L.boss ? [['Enemigo final', s.beaten ? 'Vencido' : '', s.beaten ? P.boss : 0]] : []),
-      [`Monedas y ${gemName}`, `${coins} y ${gems}`, coins * P.coin + gems * P.gem],
-      ['Enemigos', String(s.stomps), s.stomps * P.stomp],
-      ['Caídas', String(s.deaths), s.deaths ? s.deaths * P.death : 0]
+      ...(L.boss ? [['Enemigo final', s.beaten ? 'Vencido' : '', s.beaten ? P.boss : 0, s.beaten]] : []),
+      of('Monedas', n(s.coins), L.coins.length, P.coin),
+      ...(L.gems.length ? [of(gemName[0].toUpperCase() + gemName.slice(1), n(s.gems), L.gems.length, P.gem)] : []),
+      of('Enemigos', s.stomps, L.enemies.length, P.stomp),
+      ['Caídas', String(s.deaths), s.deaths ? s.deaths * P.death : 0, !s.deaths],
+      ...(full ? [['Camino perfecto', '', P.full, true]] : [])
     ];
-    return { total: Math.max(0, parts.reduce((a, p) => a + p[2], 0)), parts };
+    return { total: Math.max(0, parts.reduce((a, p) => a + p[2], 0)), parts, full };
   };
   G.clock = s => `${Math.floor(s / 60)}:${(Math.floor(s * 10) % 600 / 10).toFixed(1).padStart(4, '0').replace('.', ',')}`;
 })(globalThis.G ??= {});
@@ -772,7 +784,7 @@ export default (function (globalThis) {
     return s.won ? { ok: true, entry: G.entry(L, s) } : fail('meta');
   };
   // La marca que se guarda, igual en el navegador y en el servidor.
-  G.entry = (L, s) => ({ score: G.score(L, s).total, time: Math.round(s.time * 10) / 10, right: s.right, asked: s.asked, deaths: s.deaths });
+  G.entry = (L, s) => ({ score: G.score(L, s).total, full: G.complete(L, s), time: Math.round(s.time * 10) / 10, right: s.right, asked: s.asked, deaths: s.deaths });
 })(globalThis.G ??= {});
 // Leyenda:  # suelo   = plataforma que se atraviesa desde abajo   ? caja de pregunta   B ladrillo
 //           o moneda   * gema grande   E enemigo   S muelle   ~ plataforma que se hunde al pisarla   C punto de control   P salida   G meta   . vacío
@@ -1117,7 +1129,7 @@ export default (function (globalThis) {
         '........................',
         '........................',
         '########################'] },
-      { name: 'Poemas: el libro', only: 'boss', rows: [
+      { name: 'La fiesta del Tajo', themeId: 'camoes-fiesta', only: 'boss', rows: [
         '..............',
         '..............',
         '..............',
@@ -1559,7 +1571,7 @@ export default (function (globalThis) {
       'camoes-seco': PARAISO, 'camoes-paraiso': PARAISO, 'camoes-rio': PARAISO,
       'camoes-fuego': TORMENTA, 'camoes-mar': TORMENTA,
       'camoes-calma': CALMA,
-      'camoes-letras': LETRAS, 'camoes-poemas': LETRAS
+      'camoes-letras': LETRAS, 'camoes-poemas': LETRAS, 'camoes-fiesta': LETRAS
     } } });
 })(globalThis.G ??= {});
 // Goya: nivel, preguntas, protagonista, escenario inicial y sonido.
