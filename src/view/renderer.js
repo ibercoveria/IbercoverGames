@@ -3,11 +3,20 @@
   const T = G.TILE, D = G.draw, LW = 1800, LH = 720, BLEND = 2000, LIFT = .15; // BLEND: recorrido que ocupa el cambio de una zona a otra. LIFT: parte del parallax que se aplica en vertical, casi nada
   const lerp = (a, b, k) => a + (b - a) * k, clamp = (v, a, b) => Math.max(a, Math.min(b, v)), ease = v => { v = clamp(v, 0, 1); return v * v * (3 - 2 * v); };
 
+  // Cada capa mide 720 de alto, pero suele tener vacía la parte de arriba. Se mira una vez, en pequeño y en memoria normal (leer de la gráfica la frena), dónde empieza su dibujo:
+  // así se guarda y se dibuja solo ese trozo. Se hace en el menú, capa a capa; mientras no se sabe, se dibuja entera. El resultado en pantalla es el mismo.
+  const tops = new WeakMap(), PROBE = 1 / 8; // capa del tema: altura a la que empieza, con margen
+  function probe(l, i) {
+    const w = l.width || LW, cv = document.createElement('canvas'), W = cv.width = Math.ceil(w * PROBE), H = cv.height = LH * PROBE, x = cv.getContext('2d', { willReadFrequently: true });
+    x.scale(W / w, PROBE); l.paint(x, w, LH, D.rng(i * 31 + 7)); const px = new Uint32Array(x.getImageData(0, 0, W, H).data.buffer), first = px.findIndex(v => v !== 0);
+    tops.set(l, first < 0 ? LH - 8 : Math.max(0, (Math.floor(first / W) - 2) / PROBE));
+  }
+
   // opciones: { themeId: escenario del mundo, skinId, force: id para imponer un escenario a todo el nivel }
   G.createRenderer = function (canvas, L, { themeId, skinId, force = null }) {
     const c = canvas.getContext('2d');
     const calm = globalThis.matchMedia?.('(prefers-reduced-motion: reduce)').matches, tuneSafe = G.TUNING.hurtSafe;
-    let W = 0, H = 0, cw = 0, ch = 0, view = { w: 1280, h: 720, k: 1 }, skin = G.skins[skinId], zones = [], scenery = null, shown = [];
+    let W = 0, H = 0, cw = 0, ch = 0, view = { w: 1280, h: 720, k: 1 }, skin = G.skins[skinId], zones = [], scenery = null, shown = [], rest = 0;
     const cam = G.createCamera(L);
     let t = 0, parts = [], combo = 0, comboT = 0, iris = 0, shake = 0, here = 0, hero = 0, dawn = -1, fx = [], beams = [], dim = 0, last = { x: 0, y: 0 }, trail = null;
     const decorAt = [], springs = {}, bumps = {}, corpses = [], flags = L.checkpoints.map(() => 0), kits = new Map();
@@ -28,17 +37,31 @@
     }
     function paintLayer(k) { // pinta la siguiente capa pendiente, empezando por las nubes; false si ya están todas
       const air = !k.air && k.theme.air, i = air ? -1 : k.layers.length, l = air || k.theme.layers[i]; if (!l) return false;
-      const lw = l.width || LW, res = Math.min(1.5, view.k), cv = document.createElement('canvas'); cv.width = Math.ceil(lw * res); cv.height = Math.ceil(LH * res);
-      const x = cv.getContext('2d'); x.scale(cv.width / lw, cv.height / LH); l.paint(x, lw, LH, D.rng(i * 31 + 7));
-      if (air) k.air = { cv, p: l.parallax, drift: l.drift || 0 };
-      else k.layers.push({ cv, w: lw, solid: l.solid, exit: l.exit, enter: l.enter, p: l.parallax, shift: l.shift || 0, fill: l.fill, live: l.live, stay: l.stay, grow: l.grow, floor: l.floor, tide: l.tide, born: k.born }); return true;
+      const lw = l.width || LW, res = Math.min(1.5, view.k), cv = document.createElement('canvas'), full = Math.ceil(LH * res), sy = full / LH, skip = Math.floor((tops.get(l) || 0) * sy); // skip: filas vacías de arriba
+      const cut = l.grow || l.enter || l.exit ? 0 : skip; // las capas que se animan enteras reciben su imagen completa
+      cv.width = Math.ceil(lw * res); cv.height = full - cut; const x = cv.getContext('2d'); x.setTransform(cv.width / lw, 0, 0, sy, 0, -cut); l.paint(x, lw, LH, D.rng(i * 31 + 7));
+      const from = skip - cut, y0 = skip / sy, part = [from, full - skip, y0, LH - y0]; // qué filas de la imagen se dibujan y dónde caen en la capa
+      if (air) k.air = { cv, part, p: l.parallax, drift: l.drift || 0 };
+      else k.layers.push({ cv, part, w: lw, solid: l.solid, exit: l.exit, enter: l.enter, p: l.parallax, shift: l.shift || 0, fill: l.fill, live: l.live, stay: l.stay, grow: l.grow, floor: l.floor, tide: l.tide, born: k.born }); return true;
     }
     // Adelanta una capa por fotograma de las zonas vecinas y libera las que quedan lejos.
     function warm() {
+      if (--rest > 0) return;
       const near = [...shown, zones[here].id, zones[here + 1]?.id, zones[here - 1]?.id].filter(Boolean);
       for (const [id, k] of kits) if (!near.includes(id)) { k.layers.length = 0; k.air = null; }
-      for (const id of near) if (paintLayer(kit(id))) return;
+      for (const id of near) { const fresh = !kits.has(id), k = kit(id); if (fresh || paintLayer(k) || paveFloor(k)) { rest = 5; return; } } // repartido: un trozo cada pocos fotogramas; si algo hiciera falta ya, se pinta al dibujarlo
     }
+
+    // Los suelos que no se mueven (floor.still) se guardan dibujados: son miles de piedras o matas, y repasarlas en cada fotograma es de lo más caro.
+    // La imagen lleva la resolución de la pantalla y un borde de más, con lo que sobresale de la repetición vecina, para que no se note la unión.
+    const PAD = 4, deep = () => Math.min(626, Math.ceil(view.h * .25 / 40) * 40);
+    function pave(l, need) {
+      const old = l.paved; if (old && old.h >= need) return old;
+      const h = Math.min(626, Math.max(deep(), Math.ceil(need / 40) * 40)), k = view.k, cv = document.createElement('canvas'); cv.width = Math.ceil((LW + PAD) * k); cv.height = Math.ceil(h * k);
+      const x = cv.getContext('2d'); x.scale(k, k); for (const at of [-LW, 0, LW]) { x.save(); x.translate(at, 0); l.floor(x, LW, h, 0); x.restore(); }
+      return l.paved = { cv, h, w: cv.width / k, H: cv.height / k };
+    }
+    const paveFloor = k => { const l = k.layers.find(l => l.floor?.still && !l.paved); if (l) pave(l, 0); return !!l; };
 
     const level = u => ease((u - .12) / .68); // cuánto ha bajado el agua en un cambio de escena, de 0 (llena) a 1 (vacía)
     // Fondo. Entre dos zonas (u de 0 a 1) el cielo y el suelo pasan de uno a otro durante todo el cambio, y capa a capa las de B
@@ -47,10 +70,10 @@
     // Las nubes (air) no se hunden ni emergen: se quedan en el cielo, con su propia deriva, y solo pasan del color de A al de B.
     function backdrop(A, B, u, cx, cy, maxY, grow) {
       const rest = L.groundY - maxY, k = ease(u), drop = l => rest + (maxY - cy) * l.p * LIFT + 6;
-      const sky = (q, alpha) => { const g = c.createLinearGradient(0, 0, 0, view.h), S = q.theme.palette.sky; S.forEach((col, i) => g.addColorStop(i / (S.length - 1), col)); c.globalAlpha = alpha; c.fillStyle = g; c.fillRect(0, 0, view.w, view.h); };
+      const sky = (q, alpha) => { const g = c.createLinearGradient(0, 0, 0, view.h), S = q.theme.palette.sky; S.forEach((col, i) => g.addColorStop(i / (S.length - 1), col)); c.globalAlpha = alpha; c.fillStyle = g; c.fillRect(0, 0, view.w, low); };
       const clouds = ({ air: l }, alpha) => {
         if (!l || alpha <= 0) return; let x = -((cx * l.p + (calm ? 0 : t * l.drift)) % LW); if (x > 0) x -= LW; const y = drop(l) - LH;
-        c.globalAlpha = alpha; for (; x < view.w; x += LW) c.drawImage(l.cv, x, y, LW + .6, LH);
+        c.globalAlpha = alpha; for (; x < view.w; x += LW) c.drawImage(l.cv, 0, l.part[0], l.cv.width, l.part[1], x, y + l.part[2], LW + .6, l.part[3]);
       };
       // Dibujo de una capa. clear: de 0 a 1, cuánto se ve sin nada de la otra escena por delante. sunk: cuánto está hundida; alive: opacidad de lo que se mueve en ella; growing: cuánto ha crecido.
       // solid: la capa entra y sale entera por el suelo, sin transparencias. exit: sale con su propia animación. w: cada cuánto se repite.
@@ -63,7 +86,7 @@
         const w = l.w, seen = vivo ? 1 : l.solid ? alpha : alpha * (1 - ease((sunk - .5) / .5)); let x = -((cx * l.p + l.shift) % w); if (x > 0) x -= w;
         for (; x < view.w; x += w) {
           if (leaving && l.exit && sunk > 0) { c.globalAlpha = 1; c.save(); c.translate(x, base - LH); l.exit(c, w, LH, sunk, calm ? 0 : t); c.restore(); continue; }
-          const y = base - LH + sunk * LH * (l.solid ? 1 : .8); c.globalAlpha = seen; if (vivo) { c.save(); c.translate(x, y); l.grow(c, w, LH, growing, calm ? 0 : t, D.rng(i * 31 + 7), l.cv); c.restore(); } else if (made < 1) { c.save(); c.translate(x, y); l.enter.draw(c, w, LH, made, t, l.cv, { top: -y, bottom: view.h - y }); c.restore(); } else c.drawImage(l.cv, x, y, w + .6, LH);
+          const y = base - LH + sunk * LH * (l.solid ? 1 : .8); c.globalAlpha = seen; if (vivo) { c.save(); c.translate(x, y); l.grow(c, w, LH, growing, calm ? 0 : t, D.rng(i * 31 + 7), l.cv); c.restore(); } else if (made < 1) { c.save(); c.translate(x, y); l.enter.draw(c, w, LH, made, t, l.cv, { top: -y, bottom: view.h - y }); c.restore(); } else c.drawImage(l.cv, 0, l.part[0], l.cv.width, l.part[1], x, y + l.part[2], w + .6, l.part[3]);
           const still = l.stay || l.solid ? 1 : alive; if (l.live && growing === 1 && still > 0) { c.save(); c.globalAlpha = seen * still; c.translate(x, y); l.live(c, w, LH, calm ? 0 : t, !!calm, { top: -y, bottom: view.h - y, clear, hero: hero - x, made }); c.restore(); } // lo que se mueve en esa capa
         }
         c.restore();
@@ -74,10 +97,12 @@
         c.globalAlpha = alpha; c.fillStyle = l.fill; c.fillRect(0, base - 1, view.w, depth);
         if (!l.floor) return;
         c.save(); c.beginPath(); c.rect(0, base - 1, view.w, depth); c.clip();
-        for (let x = -(((cx * l.p + l.shift) % LW + LW) % LW); x < view.w; x += LW) { c.save(); c.translate(x, base - 1); l.floor(c, LW, depth, calm ? 0 : t); c.restore(); }
+        for (let x = -(((cx * l.p + l.shift) % LW + LW) % LW); x < view.w; x += LW) { if (l.floor.still) { const v = pave(l, Math.min(626, depth)); c.drawImage(v.cv, x, base - 1, v.w, v.H); continue; } c.save(); c.translate(x, base - 1); l.floor(c, LW, depth, calm ? 0 : t); c.restore(); }
         c.restore();
       };
       for (const q of [A, B]) if (q) while (paintLayer(q)); // solo tiene trabajo si no dio tiempo a adelantarlo
+      // Por debajo de la primera capa todo queda tapado por los rellenos, así que el cielo no hace falta ahí.
+      const low = B && B.layers.length < A.layers.length ? view.h : Math.min(view.h, Math.max(0, drop(A.layers[0]) + 2));
       const n = Math.max(A.layers.length, B ? B.layers.length : 0); sky(A, 1); if (B) sky(B, k); R.top = [A, B || A].map(q => parseInt(q.theme.palette.sky[0].slice(1), 16)); R.top = '#' + [16, 8, 0].map(s => Math.round((R.top[0] >> s & 255) * (1 - k) + (R.top[1] >> s & 255) * k).toString(16).padStart(2, '0')).join(''); // color de lo más alto del cielo, para la barra del móvil
       clouds(A, B ? 1 - ease((u - .5) / .5) : 1); if (B) clouds(B, ease(u / .5));
       const sunk = i => ease((u - .3 - i * .04) / .45), alive = B && !grow ? 1 - ease((u - .1) / .35) : 1, clear = grow || !B ? 1 : sunk(A.layers.length - 1);
@@ -147,8 +172,17 @@
       resize() {
         cw = canvas.clientWidth; ch = canvas.clientHeight; const w = canvas.clientWidth || 1280, h = canvas.clientHeight || 720, dpr = Math.min(2, globalThis.devicePixelRatio || 1);
         W = canvas.width = Math.round(w * dpr); H = canvas.height = Math.round(h * dpr);
-        const k = Math.min(H / 720, W / 760); view = { w: W / k, h: H / k, k, px: dpr / k };
-        for (const q of kits.values()) { q.layers.length = 0; q.air = null; }
+        const k = Math.min(H / 720, W / 760), same = k === view.k; view = { w: W / k, h: H / k, k, px: dpr / k };
+        if (!same) for (const q of kits.values()) { q.layers.length = 0; q.air = null; }
+      },
+      // En el menú, un paso cada vez: mira las capas del mundo elegido y deja pintadas sus dos primeras escenas, para que la partida no empiece a tirones. Devuelve false si no queda nada.
+      prepare() {
+        const first = zones.slice(0, 2).map(z => z.id);
+        for (const id of new Set(zones.map(z => z.id))) {
+          const { layers, air } = G.themes[id], i = layers.findIndex(l => !tops.has(l)); if (air && !tops.has(air)) { probe(air, -1); return true; } if (i >= 0) { probe(layers[i], i); return true; }
+          if (first.includes(id)) { const fresh = !kits.has(id), k = kit(id); if (fresh || paintLayer(k) || paveFloor(k)) return true; }
+        }
+        return false;
       },
       // Traduce eventos del juego a partículas, sonido y gestos. Aquí se decide "cómo se siente".
       onEvent(e, s) {
@@ -226,7 +260,7 @@
           for (const b of k.terrain) {
             if (b.box.x1 < Math.max(cx, x0) - 30 || b.box.x0 > Math.min(cx + view.w, x1) + 30) continue;
             c.fillStyle = b.fill; c.fill(b.body);
-            for (const m of b.marks) if (seen(m.x, 60) && mine(m.x) && m.y < cy + view.h + 20) at(m.x, m.y, () => k.theme.tiles.mark(c, Q, D.rng(m.seed)));
+            for (const m of b.marks) if (seen(m.x, 60) && mine(m.x) && m.y < cy + view.h + 20) { m.ops ??= G.trace(m.x, m.y, x => k.theme.tiles.mark(x, Q, D.rng(m.seed))) || 0; if (m.ops) G.retrace(c, m.ops); else at(m.x, m.y, () => k.theme.tiles.mark(c, Q, D.rng(m.seed))); }
             c.save(); c.clip(b.body); c.lineWidth = 14; c.strokeStyle = Q.groundDeep + '66'; c.stroke(b.body); c.restore();
             for (const q of b.caps) if (q.x1 > cx && q.x0 < cx + view.w) {
               c.fillStyle = Q.capShade; c.fill(q.shade); c.fillStyle = Q.cap; c.fill(q.p);

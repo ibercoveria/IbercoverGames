@@ -24,9 +24,10 @@
     }
     return loops;
   }
+  const known = new WeakMap(), outline = L => { if (!known.has(L)) known.set(L, contours(L)); return known.get(L); }; // el contorno es el mismo para todos los escenarios del nivel
   G.buildTerrain = function (L, theme) {
     const { radius, scallop, capDepth, mark } = theme.tiles;
-    return contours(L).map((pts, li) => {
+    return outline(L).map((pts, li) => {
       const n = pts.length, body = new Path2D(), rnd = G.draw.rng(li * 97 + 5);
       const xs = pts.map(p => p[0]), ys = pts.map(p => p[1]);
       const box = { x0: Math.min(...xs), x1: Math.max(...xs), y0: Math.min(...ys), y1: Math.max(...ys) };

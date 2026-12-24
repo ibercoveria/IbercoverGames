@@ -45,7 +45,7 @@
     G.audio.unlock(); G.audio.quiet(); G.soundtrack.start(world.sound); state = G.createState(level); deck = G.createDeck(G.quizzes[world.quizId], new Set(cfg.seen)); view.resetCamera(); view.open(); acc = 0; pending = false; wonAt = 0; slow = null; warp = 1; answer = null; shock = view.shock = null; view.dim = 0;
     setMode('play'); document.activeElement?.blur();
   }
-  const menu = () => { rec = null; G.audio.quiet(); state = G.createState(level); view.resetCamera(); acc = 0; setMode('menu'); $('play').focus({ preventScroll: true }); };
+  const menu = () => { rec = null; settled = {}; G.audio.quiet(); state = G.createState(level); view.resetCamera(); acc = 0; setMode('menu'); $('play').focus({ preventScroll: true }); };
 
   // --- Preguntas. Al recoger lo que suelta la caja, el tiempo se frena, el objeto vuela al centro y el cuadro se abre desde él.
   const calm = matchMedia('(prefers-reduced-motion: reduce)').matches, SLOW = .5, FLY = calm ? 0 : 420, OPEN = calm ? {} : { lienzo: 860, otro: 480 }, /* lo que tarda en abrirse cada cuadro, como en preguntas.css */ CLOSE = calm ? 0 : 380;
@@ -220,10 +220,10 @@
     for (let a = 0; a < 24; a++) o.drawImage(pic, Math.cos(a * Math.PI / 12) * 8, Math.sin(a * Math.PI / 12) * 8);
     o.globalCompositeOperation = 'source-in'; o.fillStyle = getComputedStyle(document.documentElement).getPropertyValue('--noche') || '#0d0b1e'; o.fillRect(0, 0, S, S); o.globalCompositeOperation = 'source-over'; o.drawImage(pic, 0, 0);
   }
-  const got = a => a.filter(Boolean).length, text = (id, v) => { if ($(id).textContent !== v) $(id).textContent = v; };
+  const got = a => a.filter(Boolean).length, shownText = {}, text = (id, v) => { if (shownText[id] !== v) $(id).textContent = shownText[id] = v; };
   function hud() {
     text('coins', String(got(state.coins))); text('gems', `${got(state.gems)}/${level.gems.length}`);
-    text('hits', `${state.right}/${level.blocks.filter(b => b.type === 'question').length}`); text('time', G.clock(state.time)); text('falls', String(state.deaths)); $('crouch').hidden = !state.player.big;
+    text('hits', `${state.right}/${level.blocks.filter(b => b.type === 'question').length}`); text('time', G.clock(state.time)); text('falls', String(state.deaths)); if ($('crouch').hidden === state.player.big) $('crouch').hidden = !state.player.big;
   }
   // Golpe de un enemigo o una trampa: el juego se para un instante en el fotograma anterior y el protagonista enseña el esqueleto. Las caídas no lo llevan.
   let shock = null; const photo = s => ({ ...s, player: { ...s.player, px: s.player.x, py: s.player.y, vx: 0, vy: 0 }, enemies: s.enemies.map(e => ({ ...e, px: e.x, py: e.y })), movers: s.movers.map(m => ({ ...m })), balls: [...s.balls], boss: s.boss && { ...s.boss } });
@@ -247,6 +247,8 @@
     if (now - painted < 250) return; painted = now;
     const v = brand() || mode === 'board' ? plain : view.top || plain; if (bar.content !== v) bar.content = v;
   }
+  // En el menú se va preparando la partida: un paso cada pocos fotogramas, cuando ya se ha dejado de cambiar de mundo. Al final se dibuja uno, que no se ve, para que el primero de la partida no sea el más lento.
+  let settled = {}, step = 0; const ready = now => { if (view !== settled.view) settled = { view, at: now, left: true }; if (settled.left && now - settled.at > 400 && now - step > 60) { step = now; settled.left = view.prepare(); if (!settled.left) view.draw(state, 1, 0, tune, true); } };
   function frame(now) {
     if (!G.manual) {
       const dt = Math.min(.05, (now - last) / 1000 || 0); last = now;
@@ -258,12 +260,12 @@
       if (mode === 'quiz') countdown(dt);
       const x = state.player.x, z = level.zones.find(z => x < z.x1) || level.zones.at(-1);
       G.soundtrack.update(dt, z?.themeId || world.themeId, { active: !brand(), hush: state.won, done: state.won });
-      if (brand() || mode === 'board') G.menu.draw(dt); else { view.wait = mode === 'points' || mode === 'controls'; view.draw(shock ? shock.s : state, shock ? 1 : acc / DT, mode === 'pause' || (mode === 'points' || mode === 'controls') && from === 'pause' ? 0 : dt, tune); hud(); }
+      if (brand() || mode === 'board') { G.menu.draw(dt); ready(now); } else { view.wait = mode === 'points' || mode === 'controls'; view.draw(shock ? shock.s : state, shock ? 1 : acc / DT, mode === 'pause' || (mode === 'points' || mode === 'controls') && from === 'pause' ? 0 : dt, tune); hud(); }
       tint(now);
     }
     requestAnimationFrame(frame);
   }
-  addEventListener('resize', () => { view.resize(); G.menu.resize(); scrollTo(0, 0); });
+  addEventListener('resize', () => { view.resize(); settled = {}; G.menu.resize(); scrollTo(0, 0); });
   // Al mantener pulsado, iOS saca la lupa y el menú de copiar aunque el botón no tenga texto: se corta en los mandos y en la escena.
   for (const e of [$('touch'), $('game')]) e.addEventListener('touchstart', q => { if (mode === 'play') q.preventDefault(); }, { passive: false }); // en pausa, tocar la escena sigue la partida
   document.addEventListener('contextmenu', e => { if (matchMedia('(pointer:coarse)').matches && !e.target.closest?.('input,textarea,.code')) e.preventDefault(); });

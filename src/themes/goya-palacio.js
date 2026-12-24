@@ -12,6 +12,7 @@
   // o: { W, H, dir, p: 0 echado y 1 recogido, t, top(u): cuánto ha caído cada punto del borde, vuelo: cuánto ondea, suelto: cordón desatado }
   const ROJO = ['#6a0c1d', '#a8182f', '#c01f38', '#8f1429'];
   const pano = (c, { W, H, dir, p, t, top = () => 0, vuelo = 0, suelto = 0 }) => {
+    if (!K.inside(c, dir > 0 ? -160 : -W * 1.8 - 160, dir > 0 ? W * 1.8 + 160 : 160)) return;
     const n = 9, q = p * (1 - suelto), my = v => H * .6 + (top(v) > H * .5 ? (top(v) - H * .5) * .85 : 0), vaiven = (v, k) => Math.sin(t * 1.3 + v * 4) * (2 + 5 * k) + Math.sin(t * 7 + v * 9 + k * 3) * vuelo * 13 * k, monton = v => Math.min(1, top(v) / H);
     const X = [v => dir * v * W + vaiven(v, 0), v => dir * v * W * (1 - .74 * q) + vaiven(v, .6), v => dir * v * W * (1 - .5 * q + .32 * monton(v)) + vaiven(v, 1)], alto = v => H + 6 - monton(v) * 8 * Math.abs(Math.sin(v * 9));
     const baja = v => { const y = Math.min(top(v), H - 26), m = my(v); c.lineTo(X[0](v), y); c.bezierCurveTo(X[0](v), y + (m - y) * .55, X[1](v), m - (m - y) * .35, X[1](v), m); c.bezierCurveTo(X[1](v), m + (H - m) * .4, X[2](v), H - (H - m) * .45, X[2](v), alto(v)); }, sube = v => { const y = Math.min(top(v), H - 26), m = my(v); c.lineTo(X[2](v), alto(v)); c.bezierCurveTo(X[2](v), H - (H - m) * .45, X[1](v), m + (H - m) * .4, X[1](v), m); c.bezierCurveTo(X[1](v), m - (m - y) * .35, X[0](v), y + (m - y) * .55, X[0](v), y); };

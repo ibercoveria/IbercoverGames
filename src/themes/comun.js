@@ -1,6 +1,9 @@
 // Trazo común a todos los mundos: formas que se afinan, olas, barcos, suelos, nubes y agua. Sin nada propio de ningún proyecto.
 // Cada mundo parte de aquí con su propio objeto (G.camoes, G.goya...) y puede cambiar una pieza sin tocar las de los demás.
 (function (G) {
+  let EDGE = new Float64Array(512), bx = 0, by = 0; // bordes de la cinta y último punto calculado por bend: curva suave que pasa por pts, con u de 0 a 1
+  const spline = (a, b, d, e, t) => .5 * (2 * b + (d - a) * t + (2 * a - 5 * b + 4 * d - e) * t * t + (3 * b - a - 3 * d + e) * t * t * t);
+  const bend = (pts, N, top, u) => { const f = Math.min(top, u * N), i = Math.floor(f), t = f - i, a = pts[i > 0 ? i - 1 : 0], b = pts[i], d = pts[i < N ? i + 1 : N], e = pts[i + 2 < N ? i + 2 : N]; bx = spline(a[0], b[0], d[0], e[0], t); by = spline(a[1], b[1], d[1], e[1], t); };
   const D = G.draw, crestY = (f, x) => { let a = 0, b = 1; for (let i = 0; i < 18; i++) { const m = (a + b) / 2; f(m)[0] < x ? a = m : b = m; } return f(a)[1]; }; // altura de una ola en x
   const K = G.trazo = {
     // Repite un dibujo en los bordes para que la capa encaje consigo misma.
@@ -10,10 +13,14 @@
     mist(c, w, y, h, rgb, a) { const g = c.createLinearGradient(0, y, 0, y + h); g.addColorStop(0, `rgba(${rgb},0)`); g.addColorStop(.5, `rgba(${rgb},${a})`); g.addColorStop(1, `rgba(${rgb},0)`); c.fillStyle = g; c.fillRect(0, y, w, h); },
     // Trazo vivo: una forma rellena que sigue una curva suave y cambia de grosor, en lugar de una línea uniforme.
     // width: función de 0 a 1 que da el grosor. to: lienzo o Path2D donde se añade.
+    // Es lo que más se repite en cada fotograma (cientos de veces): va con cuentas sueltas, sin crear listas, para no cargar la memoria.
     ribbon(to, pts, width) {
-      const P = i => pts[Math.max(0, Math.min(pts.length - 1, i))], n = (pts.length - 1) * 7, L = [], R = [], at = u => { const f = Math.min(pts.length - 1.0001, u * (pts.length - 1)), i = Math.floor(f), t = f - i, [a, b, d, e] = [P(i - 1), P(i), P(i + 1), P(i + 2)]; return [0, 1].map(k => .5 * (2 * b[k] + (d[k] - a[k]) * t + (2 * a[k] - 5 * b[k] + 4 * d[k] - e[k]) * t * t + (3 * b[k] - a[k] - 3 * d[k] + e[k]) * t * t * t)); };
-      for (let i = 0; i <= n; i++) { const u = i / n, [x, y] = at(u), [x0, y0] = at(Math.max(0, u - .02)), [x1, y1] = at(Math.min(1, u + .02)), l = Math.hypot(x1 - x0, y1 - y0) || 1, w = width(u) / 2, a = -(y1 - y0) / l * w, b = (x1 - x0) / l * w; L.push([x + a, y + b]); R.push([x - a, y - b]); }
-      [...R, ...L.reverse()].forEach(([x, y], i) => i ? to.lineTo(x, y) : to.moveTo(x, y)); to.closePath();
+      const N = pts.length - 1, n = N * 7, top = N + 1 - 1.0001; if (EDGE.length < n * 4 + 4) EDGE = new Float64Array(n * 8 + 8); const E = EDGE;
+      for (let i = 0; i <= n; i++) {
+        const u = i / n; bend(pts, N, top, u); const x = bx, y = by; bend(pts, N, top, Math.max(0, u - .02)); const x0 = bx, y0 = by; bend(pts, N, top, Math.min(1, u + .02));
+        const l = Math.hypot(bx - x0, by - y0) || 1, w = width(u) / 2, a = -(by - y0) / l * w, b = (bx - x0) / l * w, k = i * 4; E[k] = x + a; E[k + 1] = y + b; E[k + 2] = x - a; E[k + 3] = y - b;
+      }
+      to.moveTo(E[2], E[3]); for (let k = 6; k <= n * 4 + 2; k += 4) to.lineTo(E[k], E[k + 1]); for (let k = n * 4; k >= 0; k -= 4) to.lineTo(E[k], E[k + 1]); to.closePath();
     },
     limb(c, pts, w0, w1, fill) { c.beginPath(); K.ribbon(c, pts, u => w0 + (w1 - w0) * u); c.fillStyle = fill; c.fill(); }, // de grueso a fino
     blade(c, pts, w, fill) { c.beginPath(); K.ribbon(c, pts, u => w * Math.sin(Math.PI * Math.min(1, u * .92 + .08)) ** .8); c.fillStyle = fill; c.fill(); }, // fino en las dos puntas
@@ -60,6 +67,8 @@
     c.translate(x + Math.sin(t * .5 + x) * bob, y + Math.sin(t * 1.3 + x) * bob); c.rotate(Math.sin(t * 1.05 + x * 2) * roll); fn(); c.restore();
   };
 
+  // ¿Cae en pantalla lo que ocupa de x0 a x1? Solo para dibujos sin girar. Evita dibujar las repeticiones de una capa que quedan fuera.
+  K.inside = (c, x0, x1) => { const m = c.getTransform(); return m.e + x1 * m.a > 0 && m.e + x0 * m.a < c.canvas.width; };
   // Dibuja algo de una capa animada en x, también al cruzar la costura, si cae dentro de la pantalla.
   K.spread = (c, w, x, r, fn) => { const m = c.getTransform(), x0 = m.e / m.a, W = c.canvas.width / m.a; for (const k of [-w, 0, w]) if (x + k > -r && x + k < w + r && x0 + x + k > -r && x0 + x + k < W + r) { c.save(); c.translate(x + k, 0); fn(); c.restore(); } };
   // Barco que navega por una capa a velocidad constante v (unidades por segundo; negativa, hacia la izquierda) y reaparece por el otro lado. n: número propio, para que no se mezan a la vez.
@@ -70,7 +79,7 @@
   K.eyes = (c, gap, y, open, look, ink, down = 0) => { for (const k of [-1, 1]) { if (open < .3) { K.blade(c, [[k * gap - 9, y - 1], [k * gap, y + 6], [k * gap + 9, y - 1]], 5, ink); continue; } D.ellipse(c, k * gap, y, 9.5, 12.5 * open, '#ffffff'); D.ellipse(c, k * gap + look * 3, y + 1 + down, 5.4, 8.2 * open, ink); D.circle(c, k * gap + look * 3 + 1.8, y - 2.4 + down, 2.1, '#ffffff'); } };
   K.blink = (t, k) => { const q = (t + k * 1.7) % 4.6; return q < .16 ? 0 : 1; };
   // Suelo que se ve por debajo de la última capa, desde las plataformas altas. build devuelve [[color, Path2D], ...] y se calcula una vez.
-  K.floor = build => { let v; return (c, w, depth, t) => { v ??= build(); for (const [col, o] of v) { c.fillStyle = col; c.fill(o); } }; };
+  K.floor = build => { let v; const f = c => { v ??= build(); for (const [col, o] of v) { c.fillStyle = col; c.fill(o); } }; f.still = true; return f; }; // still: no cambia con el tiempo, así que el motor lo guarda dibujado
   const FLOOR = 620, tones = cols => cols.map(col => [col, new Path2D()]), oval = (o, x, y, a, b, r = 0) => { for (const k of [0, x > 1700 ? -1800 : 1800]) { o.moveTo(x + k + a * Math.cos(r), y + a * Math.sin(r)); o.ellipse(x + k, y, a, b, r, 0, D.TAU); } };
   K.oval = oval;
   // Adoquines redondeados, más grandes cuanto más cerca. cols: [junta, piedra, piedra clara, piedra oscura, brillo]

@@ -116,6 +116,14 @@ Mientras la ventana de puntos está delante al empezar (`view.wait`), lo que ocu
 
 Las piezas de dibujo que sirven a varios mundos están en `src/themes/comun.js` (`G.trazo`). Lo propio de un mundo va en su archivo (`camoes-comun.js`, `goya-comun.js`), así que retocar uno no cambia el otro.
 
+Rendimiento: nada de esto cambia lo que se ve, solo evita trabajo repetido. Al tocar un tema conviene saberlo.
+
+- En el menú, `view.prepare()` prepara el mundo elegido poco a poco: mira a qué altura empieza cada capa (para no guardar ni dibujar la parte vacía de arriba) y deja pintadas las dos primeras escenas. En la partida, la escena siguiente se pinta por trozos (`warm`).
+- Los suelos de `K.floor`, `K.cobbles` y `K.scatter` llevan `still` y se guardan dibujados. Un `floor` propio que cambie con el tiempo no debe llevarlo.
+- `tiles.mark` se calca una vez (`src/view/calco.js`) y después solo se rellena: no puede depender del tiempo. Con letras o degradados se dibuja como siempre.
+- `K.inside(c, x0, x1)` dice si algo cae en pantalla: úsalo en dibujos animados grandes que se repiten a los lados de la capa.
+- `paint` no debe depender del tiempo ni guardar nada que cambie el dibujo la segunda vez: se llama más de una vez.
+
 Cámara (`src/view/camera.js`): acompaña los saltos con una curva muy suave (`lift`): uno corto casi no la mueve y uno grande, un poco. Cambia de altura, despacio, al aterrizar unas tres casillas por encima del suelo, con el muelle o si el jugador va a salirse de la pantalla. El fondo recibe solo un 15 % de su `parallax` en vertical (`LIFT` en `src/view/renderer.js`), así que casi no sube ni baja.
 
 Sin `drawBig`, el protagonista pequeño se amplía al crecer.

@@ -20,10 +20,16 @@
       for (let i = 0; i < q.length - 1; i++) { const [a, b, d, e] = [q[i - 1] || q[i], q[i], q[i + 1], q[i + 2] || q[i + 1]], L = Math.hypot(d[0] - b[0], d[1] - b[1]), n = Math.ceil(L / 4), at = (u, k) => .5 * (2 * b[k] + (d[k] - a[k]) * u + (2 * a[k] - 5 * b[k] + 4 * d[k] - e[k]) * u * u + (3 * b[k] - a[k] - 3 * d[k] + e[k]) * u ** 3); for (let k = 0; k < n; k++) pts.push([at(k / n, 0), at(k / n, 1), end += L / n / SPEED]); }
       end += LIFT;
     }
-    const canvas = k => { const o = document.createElement('canvas'); o.width = BOX.w * k; o.height = BOX.h * k; const c = o.getContext('2d', { willReadFrequently: k === 1 }); c.scale(k, k); c.translate(-BOX.x, -BOX.y); return c; };
-    const mask = canvas(1), wet = canvas(RES), cells = []; fill(mask); const A = mask.getImageData(0, 0, BOX.w, BOX.h).data;
-    for (let i = 0; i < BOX.w * BOX.h; i++) if (A[i * 4 + 3] > 8) { const x = i % BOX.w + BOX.x, y = (i / BOX.w | 0) + BOX.y; let m = 1e9, T = 0; for (const p of pts) { const X = p[0] - x, Y = p[1] - y, v = X * X + Y * Y; if (v < m) { m = v; T = p[2]; } } cells.push([T, x, y]); }
-    cells.sort((a, b) => a[0] - b[0]); mask.clearRect(BOX.x, BOX.y, BOX.w, BOX.h); return ink = { fill, mask, wet, cells, end, n: 0 };
+    const canvas = (k, kept) => { const o = document.createElement('canvas'); o.width = BOX.w * k; o.height = BOX.h * k; const c = o.getContext('2d', { willReadFrequently: !kept }); c.scale(k, k); c.translate(-BOX.x, -BOX.y); return c; };
+    const read = canvas(1), mask = canvas(1, true), wet = canvas(RES, true), full = canvas(RES, true), cells = []; fill(read); full.fillStyle = INK; fill(full); const A = read.getImageData(0, 0, BOX.w, BOX.h).data;
+    // Los puntos de la pluma, repartidos en casillas: para cada punto de tinta solo se miran las de alrededor.
+    const Q = 16, NX = Math.ceil(BOX.w / Q) + 2, NY = Math.ceil(BOX.h / Q) + 2, grid = Array.from({ length: NX * NY }, () => []), box = (v, o, n) => Math.max(0, Math.min(n - 1, Math.floor((v - o) / Q) + 1)); pts.forEach((p, i) => grid[box(p[1], BOX.y, NY) * NX + box(p[0], BOX.x, NX)].push(i));
+    for (let i = 0; i < BOX.w * BOX.h; i++) if (A[i * 4 + 3] > 8) {
+      const x = i % BOX.w + BOX.x, y = (i / BOX.w | 0) + BOX.y, X = box(x, BOX.x, NX), Y = box(y, BOX.y, NY); let m = 1e9, at = 0;
+      for (let r = 0; r < NX + NY && (r - 1) * Q * (r - 1) * Q <= m; r++) for (let v = Math.max(0, Y - r); v <= Math.min(NY - 1, Y + r); v++) for (let u = X - r; u <= X + r; u += v === Y - r || v === Y + r || !r ? 1 : 2 * r) if (u >= 0 && u < NX) for (const j of grid[v * NX + u]) { const a = pts[j][0] - x, b = pts[j][1] - y, q = a * a + b * b; if (q < m || q === m && j < at) { m = q; at = j; } }
+      cells.push([pts[at][2], x, y]);
+    }
+    cells.sort((a, b) => a[0] - b[0]); return ink = { fill, mask, wet, full, cells, end, n: 0 };
   };
   // Se escribe sola, con el tiempo, en cuanto el fondo está quieto y a la vista. Queda escrita; solo vuelve a empezar si se deja de ver medio minuto (otra partida).
   const pen = { last: -99, start: null, still: 0, y: 0 };
@@ -38,7 +44,7 @@
       if (q > o.end) o.fill(c);
       else {
         for (; o.n < o.cells.length && o.cells[o.n][0] <= q; o.n++) o.mask.fillRect(o.cells[o.n][1] - 1, o.cells[o.n][2] - 1, 3, 3);
-        const g = o.wet; g.globalCompositeOperation = 'source-over'; g.clearRect(BOX.x, BOX.y, BOX.w, BOX.h); g.fillStyle = INK; o.fill(g); g.globalCompositeOperation = 'destination-in'; g.drawImage(o.mask.canvas, BOX.x, BOX.y); c.drawImage(g.canvas, BOX.x, BOX.y, BOX.w, BOX.h);
+        const g = o.wet; g.globalCompositeOperation = 'source-over'; g.clearRect(BOX.x, BOX.y, BOX.w, BOX.h); g.drawImage(o.full.canvas, BOX.x, BOX.y, BOX.w, BOX.h); g.globalCompositeOperation = 'destination-in'; g.drawImage(o.mask.canvas, BOX.x, BOX.y, BOX.w, BOX.h); c.drawImage(g.canvas, BOX.x, BOX.y, BOX.w, BOX.h);
       }
       BLOTS.forEach(([x, y, r], i) => { const k = Math.min(1, Math.max(0, (q - (i < 2 ? .9 : o.end - .5 + i * .06)) / .12)); if (k) D.circle(c, x, y, r * k, INK); }); // salpican al rematar la f y la o
     });
