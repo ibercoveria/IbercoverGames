@@ -17,6 +17,8 @@ canvas{object-fit:cover}
 html,body{height:100%;margin:0;overflow:hidden;background:var(--noche);color:#fff;font:400 16px/1.45 "Open Sauce One",system-ui,sans-serif}
 [hidden]{display:none!important}
 #game{position:fixed;inset:0;width:100%;height:100%;display:block;touch-action:none}
+/* Con la barra de la hora a la vista, la escena no puede pasar por debajo: su borde se funde con el color de la barra para que no se vea el corte */
+#seam{position:fixed;inset:0 0 auto;height:56px;padding-top:env(safe-area-inset-top,0px);background:linear-gradient(var(--barra,transparent) 8%,transparent);pointer-events:none}
 /* visibility y no display: el lienzo necesita conservar su tamaño mientras se ve el menú */
 :is([data-mode=menu],[data-mode=board],[data-mode=help],[data-mode=points][data-from=menu]) #game{visibility:hidden}
 h1,h2,.big,#hud,#total{font-family:Archivo,"Arial Black",system-ui,sans-serif;font-stretch:125%;font-weight:850;margin:0}

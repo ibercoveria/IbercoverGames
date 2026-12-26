@@ -249,9 +249,12 @@
   const brand = () => mode === 'menu' || mode === 'help' || (mode === 'points' && from === 'menu'); // pantallas del menú, fuera de la partida
   // La barra de arriba del móvil (la hora y la batería) toma el color del cielo, para que la escena parezca llegar hasta el borde.
   const bar = document.querySelector('meta[name=theme-color]'), plain = bar.content; let painted = 0;
+  // Aplicación instalada en Android que aún enseña la barra. En iPhone, o a pantalla completa, la escena ya llega hasta el borde.
+  const barred = () => !navigator.standalone && matchMedia('(display-mode:standalone) and (pointer:coarse)').matches && !parseFloat(getComputedStyle($('seam')).paddingTop);
   function tint(now) {
     if (now - painted < 250) return; painted = now;
-    const v = brand() || mode === 'board' ? plain : view.top || plain; if (bar.content !== v) bar.content = v;
+    const v = brand() || mode === 'board' ? plain : view.top || plain; if (bar.content !== v) { bar.content = v; $('seam').style.setProperty('--barra', v); }
+    $('seam').hidden = brand() || mode === 'board' || !barred();
   }
   // En el menú se va preparando la partida: un paso cada pocos fotogramas, cuando ya se ha dejado de cambiar de mundo. Al final se dibuja uno, que no se ve, para que el primero de la partida no sea el más lento.
   let settled = {}, step = 0; const ready = now => { if (view !== settled.view) settled = { view, at: now, left: true }; if (settled.left && now - settled.at > 400 && now - step > 60) { step = now; settled.left = view.prepare(); if (!settled.left) view.draw(state, 1, 0, tune, true); } };
