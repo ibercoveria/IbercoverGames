@@ -8,7 +8,7 @@
 // Ojo: el repositorio y la web son públicos. Quien sepa buscar puede ver estos archivos, aunque no salgan en el juego.
 (function (G) {
   G.previews = {
-    gigantes: ['css/gigantes.css', 'src/themes/gigantes-fieras.js', 'src/themes/gigantes-vecinos.js', 'src/skins/gigantes.js', 'src/themes/gigantes-escenarios.js', 'src/themes/gigantes-trampas.js', 'src/bosses/concavenator.js',
+    gigantes: ['css/gigantes.css', 'src/themes/gigantes-fieras.js', 'src/themes/gigantes-vecinos.js', 'src/skins/gigantes.js', 'src/themes/gigantes-escenarios.js', 'src/themes/gigantes-trampas.js', 'src/themes/gigantes-fauna.js', 'src/themes/gigantes-paisajes.js', 'src/bosses/concavenator.js',
       'src/levels/gigantes.js', 'src/quizzes/gigantes.js', 'src/worlds/gigantes.js']
   };
   let state = '';
