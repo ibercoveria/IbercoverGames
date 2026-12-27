@@ -9,12 +9,12 @@
 
   const pads = [...document.querySelectorAll('[data-touch]')], fingers = new Map();
   const press = () => pads.forEach(b => { const on = [...fingers.values()].some(f => f.includes(b.dataset.touch)); b.classList.toggle('on', on); G.input.touch(b.dataset.touch, on); });
-  const order = [...(G.config.route || []), ...Object.keys(G.worlds)].filter((id, i, a) => G.worlds[id] && a.indexOf(id) === i); // el menú sigue el orden de los mundos
+  let order = []; // los mundos que ve quien juega, en el orden del menú; lo llena catalog()
   let rec = null, reply = null; // partida grabada, para validar la marca en el servidor
   let world, level, state, view, deck, look = { theme: null, skin: null }, mode, acc = 0, last = 0, pending = false, wonAt = 0, slow = null, warp = 1;
   const setMode = m => { if (m !== 'play') { fingers.clear(); press(); } mode = document.body.dataset.mode = m; $('gear').setAttribute('aria-expanded', m === 'pause'); G.input.active = m === 'play'; G.input.clear(); if (native) guard(); };
 
-  const open = id => !G.online || G.online.open(id), lab = () => !G.online || G.online.owner; // escenario, protagonista y colisiones: en la versión pública, solo el dueño (Carlos, 2026-12-24)
+  const trial = id => !!G.previews[id], open = id => !G.online || (trial(id) ? G.online.owner : G.online.open(id)), lab = () => !G.online || G.online.owner; // escenario, protagonista y colisiones: en la versión pública, solo el dueño (Carlos, 2026-12-24)
   // Degradado del fondo: solo lo cambia el dueño, y vale para todo el mundo (los controles están en online/pantallas.js). Los demás ni ven la opción.
   const haze = (v = G.online?.mist ?? 100) => { view.mist = v / 100; $('mist').hidden = !G.online?.owner; $('mist').textContent = `Degradado: ${v} %`; };
   function load(id) {
@@ -22,13 +22,13 @@
     world = G.worlds[id]; cfg.world = id; level = G.buildLevel(G.levels[world.levelId]); state = G.createState(level);
     $('play').disabled = !open(id); $('quiz').dataset.look = world.quizLook || 'simbolo';
     view = G.createRenderer($('game'), level, { themeId: world.themeId, skinId: look.skin || world.skinId, force: look.theme }); view.debug = $('boxes').getAttribute('aria-pressed') === 'true'; haze();
-    $('intro').textContent = open(id) ? world.intro || '' : `Supera «${G.worlds[G.online.before(id)].name}» para abrir este mundo.`; G.menu.select(id); pressed('theme', look.theme); pressed('skin', look.skin || world.skinId); icons(); $('gems').setAttribute('aria-label', world.gems || 'Gemas'); save();
+    $('intro').textContent = open(id) ? (trial(id) ? 'En pruebas: solo lo ves tú. ' : '') + (world.intro || '') : `Supera «${G.worlds[G.online.before(id)].name}» para abrir este mundo.`; G.menu.select(id); pressed('theme', look.theme); pressed('skin', look.skin || world.skinId); icons(); $('gems').setAttribute('aria-label', world.gems || 'Gemas'); save();
   }
 
   // --- Selectores
   const pressed = (kind, id) => document.querySelectorAll(`[data-kind=${kind}]`).forEach(b => b.setAttribute('aria-pressed', b.dataset.id === String(id)));
-  const scenes = order.map(id => [G.worlds[id].name, [...new Set([...(G.worlds[id].sandbox?.themes || []), ...G.buildLevel(G.levels[G.worlds[id].levelId]).zones.map(z => z.themeId || G.worlds[id].themeId)])]]); // los escenarios de cada mundo, en su orden; sandbox añade los que ningún nivel usa
-  const themeIds = [null, ...scenes.flatMap(([, ids]) => ids)], skinIds = Object.keys(G.skins);
+  let themeIds = [], skinIds = [];
+  const scenesOf = () => order.map(id => [G.worlds[id].name, [...new Set([...(G.worlds[id].sandbox?.themes || []), ...G.buildLevel(G.levels[G.worlds[id].levelId]).zones.map(z => z.themeId || G.worlds[id].themeId)])]]); // los escenarios de cada mundo, en su orden; sandbox añade los que ningún nivel usa
   const setTheme = id => { look.theme = id; view.force(id); icons(); pressed('theme', id); };
   const setSkin = id => { look.skin = id; view.setSkin(id); pressed('skin', id); };
   const picker = (box, kind, ids, name, dot, act) => $(box).append(...ids.map(id => {
@@ -36,10 +36,17 @@
     if (d) { const i = el('i'); i.style.background = d; b.append(i); } b.append(name(id)); return b;
   }));
   const swatch = id => { const P = G.themes[id]?.palette; return P && `linear-gradient(${P.sky[1]} 55%, ${P.cap} 55% 72%, ${P.ground} 72%)`; };
-  G.menu.projects($('worlds'), order.map(id => G.worlds[id]), id => load(id));
   const scenery = ids => picker('themes', 'theme', ids, id => id ? G.themes[id].name : 'El del mundo', swatch, setTheme);
-  scenery([null]); for (const [name, ids] of scenes) { $('themes').append(el('h3', { textContent: name })); scenery(ids); }
-  picker('skins', 'skin', skinIds, id => G.skins[id].name, id => G.skins[id].accent, setSkin);
+  // Prepara el menú y los selectores. Se repite si cambia lo que puede ver quien juega: el dueño ve además los mundos en pruebas (adelantos.js).
+  function catalog() {
+    const ids = [...(G.config.route || []), ...Object.keys(G.worlds)].filter((id, i, a) => G.worlds[id] && a.indexOf(id) === i && (!trial(id) || lab()));
+    if (ids.join() === order.join()) return;
+    order = ids; G.menu.projects($('worlds'), order.map(id => G.worlds[id]), id => load(id));
+    const scenes = scenesOf(); themeIds = [null, ...scenes.flatMap(([, ids]) => ids)]; skinIds = Object.keys(G.skins);
+    $('themes').replaceChildren(); scenery([null]); for (const [name, ids] of scenes) { $('themes').append(el('h3', { textContent: name })); scenery(ids); }
+    $('skins').replaceChildren(); picker('skins', 'skin', skinIds, id => G.skins[id].name, id => G.skins[id].accent, setSkin);
+  }
+  catalog();
 
   // --- Partida
   function start() {
@@ -108,6 +115,7 @@
   }
   // Con ranking global la marca se guarda sola con el nick. Sin conexión queda pendiente y se envía más tarde.
   async function deliver() {
+    if (trial(world.id)) { result = null; $('form').hidden = $('opened').hidden = true; $('saved').textContent = 'Mundo en pruebas: esta marca no se guarda ni entra en el ranking.'; return $('again').focus({ preventScroll: true }); }
     const id = world.id, tape = rec, data = rec.data(), next = order[order.indexOf(id) + 1], fresh = next && !open(next), mine = result; result = null; $('form').hidden = true; $('saved').textContent = 'Guardando tu marca…';
     const sent = G.online.submit(data); // el mundo siguiente se abre al momento, también sin conexión
     $('opened').hidden = !(fresh && open(next)); $('opened').replaceChildren(el('b', { textContent: '¡Nuevo mundo!' }), ` Ya puedes jugar a ${next ? G.worlds[next].name : ''}. `, el('button', { type: 'button', textContent: 'Ver el nuevo mundo', onclick: () => { load(next); menu(); } }));
@@ -125,8 +133,8 @@
   const star = n => { const i = el('i', { className: 'star', title: n > 1 ? `Camino perfecto en ${n} mundos` : 'Camino perfecto' }); i.setAttribute('role', 'img'); i.setAttribute('aria-label', i.title); i.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><use href="#i-star"/></svg>'; if (n > 1) i.append(String(n)); return i; };
   let ticket = 0;
   async function board(id, note = '') {
-    const mine = ++ticket; setMode('board'); $('note').textContent = note; $('rows').replaceChildren(); $('where').textContent = 'Cargando…';
-    $('tabs').replaceChildren(...[...order, null].map(k => { const b = el('button', { type: 'button', textContent: k ? G.worlds[k].short || G.worlds[k].name : 'Total', onclick: () => board(k, note) }); b.setAttribute('aria-pressed', k === id); return b; }));
+    if (trial(id)) id = null; const mine = ++ticket; setMode('board'); $('note').textContent = note; $('rows').replaceChildren(); $('where').textContent = 'Cargando…';
+    $('tabs').replaceChildren(...[...order.filter(k => !trial(k)), null].map(k => { const b = el('button', { type: 'button', textContent: k ? G.worlds[k].short || G.worlds[k].name : 'Total', onclick: () => board(k, note) }); b.setAttribute('aria-pressed', k === id); return b; }));
     const r = await G.ranking.rows(id); if (mine !== ticket) return;
     const me = r.me || 'n:' + cfg.name.toLowerCase(), pos = r.rows.findIndex(x => x.id === me), top = r.rows.slice(0, 10).map((x, i) => [x, x.place ?? i]); if (pos >= 10) top.push([r.rows[pos], r.rows[pos].place ?? pos]);
     $('rows').replaceChildren(...top.map(([x, i]) => { const tr = el('tr', {}, el('td', { textContent: i + 1 }), el('th', { scope: 'row' }, x.name, ...(x.full ? [star(id ? 1 : x.full)] : [])), el('td', { textContent: `${x.right}/${x.asked}` }), el('td', { textContent: G.clock(x.time) }), el('td', { textContent: x.score.toLocaleString('es-ES') })); if (x === r.rows[pos]) tr.className = 'me'; return tr; }));
@@ -286,6 +294,10 @@
   load(cfg.world); pressed('theme', null); setMode('menu');
   // Para pruebas: G.manual = true detiene el bucle y G.app permite avanzar a mano.
   G.app = { haze, tune, start, load, setTheme, setSkin, get level() { return level; }, get view() { return view; }, get state() { return state; }, tick(dt, input) { advance(dt, input); view.draw(shock ? shock.s : state, 1, dt, tune, mode === 'menu'); hud(); } };
-  G.refresh = () => { if (mode === 'menu') load(world.id); }; // al cambiar de cuenta o abrirse un mundo
+  G.refresh = () => { // al cambiar de cuenta o abrirse un mundo
+    if (lab()) G.loadPreviews(G.refresh); if (mode !== 'menu') return;
+    catalog(); load(order.includes(world.id) ? world.id : order[0]);
+  };
+  if (lab()) G.loadPreviews(G.refresh);
   requestAnimationFrame(frame);
 })(globalThis.G ??= {});

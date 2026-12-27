@@ -14,8 +14,9 @@ write(`${dir}${id}.js`, `${HEAD}export default (function (globalThis) {\n${code}
 write(dir + 'index.js', `${HEAD}${ids.map((v, i) => `import v${i} from './${v}.js';`).join('\n')}\nexport default { ${ids.map((v, i) => `'${v}': v${i}`).join(', ')} };\n`);
 for (const f of fs.readdirSync(path.join(root, dir))) if (/^[0-9a-f]{12}\.js$/.test(f) && !ids.includes(f.slice(0, -3))) fs.unlinkSync(path.join(root, dir, f));
 const walk = d => fs.readdirSync(path.join(root, d), { withFileTypes: true }).flatMap(e => e.isDirectory() ? walk(`${d}/${e.name}`) : [`${d}/${e.name}`]);
-const files = ['index.html', 'manifest.json', ...walk('css'), ...walk('assets').filter(f => !/\.(mp3|mp4|txt)$/.test(f)), ...scripts].filter((f, i, a) => a.indexOf(f) === i);
-const audio = walk('assets').filter(f => f.endsWith('.mp3')), sum = crypto.createHash('sha256'); for (const f of [...files, ...audio].filter(f => f !== V)) sum.update(f).update(fs.readFileSync(path.join(root, f)));
+require('../src/adelantos.js'); const trials = globalThis.G.previews, early = f => Object.entries(trials).some(([id, list]) => list.includes(f) || f.startsWith('assets/') && f.split('/').some(s => s === id || s.startsWith(id + '.') || s.startsWith(id + '-'))); // mundos en pruebas: no se guardan en el móvil de nadie
+const files = ['index.html', 'manifest.json', ...walk('css'), ...walk('assets').filter(f => !/\.(mp3|mp4|txt)$/.test(f)), ...scripts].filter((f, i, a) => a.indexOf(f) === i && !early(f));
+const audio = walk('assets').filter(f => f.endsWith('.mp3')), sum = crypto.createHash('sha256'); for (const f of [...files, ...audio, ...Object.values(trials).flat()].filter(f => f !== V)) sum.update(f).update(fs.readFileSync(path.join(root, f)));
 const sw = read('herramientas/sw.plantilla.js'); sum.update(sw).update(id); const huella = sum.digest('hex').slice(0, 12);
 // El número de versión sube solo cuando cambia algo del juego. Para un salto mayor (2.0), se edita version.json a mano.
 const v = JSON.parse(read('version.json')); if (v.huella && v.huella !== huella) v.version = v.version.replace(/\d+$/, n => Number(n) + 1); v.huella = huella; write('version.json', JSON.stringify(v) + '\n');

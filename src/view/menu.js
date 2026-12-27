@@ -47,9 +47,10 @@
 
   G.menu = {
     projects(box, worlds, pick) {
+      box.replaceChildren(); chosen = null;
       items = worlds.map((world, i) => {
         const b = document.createElement('button'), cv = document.createElement('canvas'), s = document.createElement('span');
-        b.type = 'button'; b.dataset.world = world.id; s.textContent = world.name; cv.setAttribute('aria-hidden', 'true'); b.append(cv, s); b.onclick = () => pick(world.id); box.append(b);
+        b.type = 'button'; b.dataset.world = world.id; s.textContent = world.name; cv.setAttribute('aria-hidden', 'true'); cv.width = 0; /* draw() le da su tamaño */ b.append(cv, s); b.onclick = () => pick(world.id); box.append(b);
         return { world, b, cv, x: cv.getContext('2d'), i, on: 0, hop: 0, flash: 0, big: false };
       });
     },
