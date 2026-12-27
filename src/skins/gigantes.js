@@ -2,7 +2,7 @@
 (function (G) {
   const D = G.draw, K = G.trazo, S = G.gigantes;
   const C = { skin: '#e8ab78', skinD: '#c98654', hair: '#4a2a1c', hairL: '#8a5535', fur: '#8a5a34', furD: '#5f3a20', furL: '#b98350', wood: '#a8703a', woodD: '#7a4c24', flint: '#7d8794', flintL: '#c3ccd4', bone: '#fff0cf', boneD: '#d6b988', paint: '#c8402a', ink: '#1c1512', fire: '#ff6a1e', fire2: '#ffb52e', fire3: '#fff2b0', beard: '#5d3723' };
-  const aloft = p => p.anim === 'win' || (!p.grounded && p.air < 0);
+  const aloft = p => p.anim === 'win' || (!p.menu && !p.grounded && p.air < 0); // en el hexágono del menú no levanta el palo: no cabría
   const flame = S.flame = (c, x, y, s, t) => { const q = Math.sin(t * 7 + x) * 2.6 + Math.sin(t * 11) * 1.3; c.save(); c.translate(x, y); c.scale(s, s); for (const [k, f] of [[1, C.fire], [.7, C.fire2], [.38, C.fire3]]) K.form(c, f, [0, 3], [-15 * k, 2, -17 * k, -15 * k, -7 * k, -24 * k], [-6 * k, -18 * k, -3 * k, -17 * k, -2 * k, -20 * k], [-2 * k, -32 * k, 1 + q * k, -40 * k, 3 * k + q * k, -50 * k], [6 * k, -36 * k, 17 * k, -26 * k, 15 * k, -11 * k], [13 * k, 1, 6, 3, 0, 3]); c.restore(); };
   // Palo nudoso. Origen en la mano; apunta hacia arriba.
   const palo = (c, L, w = 1) => { K.limb(c, [[1, L * .45], [-1, 0], [2, -L * .45], [0, -L * .62]], 6 * w, 10.5 * w, C.woodD); K.limb(c, [[0, L * .43], [-2, 0], [1, -L * .45], [-1, -L * .6]], 4 * w, 7.4 * w, C.wood); D.circle(c, -1, -L * .61, 5.4 * w, C.wood); K.limb(c, [[1, -L * .26], [7 * w, -L * .34], [9 * w, -L * .42]], 5 * w, 3 * w, C.wood); K.blade(c, [[-2, L * .2], [-3, -L * .1], [0, -L * .4]], 1.8 * w, '#d9a468'); };
@@ -83,5 +83,5 @@
   }
   // Lo que lanza: una bola de fuego con estela.
   S.lanza = (c, t, s = 1, dir = 1) => { c.save(); c.scale(s * dir, s); D.glow(c, 6, 0, 80, '255,150,50', .9); for (const [L, w, dy, col] of [[-100, 30, 0, C.fire], [-70, 14, -12, C.fire], [-64, 13, 13, C.fire], [-66, 20, 0, C.fire2], [-34, 11, 0, C.fire3]]) K.limb(c, [[12, dy * .4], [L * .5, dy + Math.sin(t * 9) * 3], [L, dy * 1.3 + Math.sin(t * 9 + 1) * 6]], w, .6, col); D.circle(c, 12, 0, 17, C.fire); D.circle(c, 14, 0, 12, C.fire2); D.circle(c, 16, 0, 6.6, C.fire3); c.restore(); };
-  G.registerSkin('croma', { name: 'Cromañón', accent: '#b5462a', draw: mini, drawBig: big, drawPower: power });
+  G.registerSkin('croma', { name: 'Cromañón', accent: '#b5462a', menuSize: .9, draw: mini, drawBig: big, drawPower: power });
 })(globalThis.G ??= {});

@@ -33,9 +33,9 @@
     x.fillStyle = `rgba(20,18,46,${.5 * (1 - on)})`; x.fillRect(-100, -100, 200, 200); x.restore();
     if (on < 1) { x.globalAlpha = 1 - on; D.hex(x, 0, 0, r, null, '#ffffff', 2.5); x.globalAlpha = 1; }
     // protagonista
-    q.hop = Math.max(0, q.hop - .022); const shut = !!G.online && !G.online.open(q.world.id), up = shut ? 0 : Math.sin(q.hop * Math.PI) * 34, big = q.big && !shut && !(q.flash > 0 && Math.floor(q.flash * 14) % 2), own = big && skin.drawBig, size = own ? 1.12 : big ? 1.75 : 1.25;
+    q.hop = Math.max(0, q.hop - .022); const shut = !!G.online && !G.online.open(q.world.id), up = shut ? 0 : Math.sin(q.hop * Math.PI) * 34, big = q.big && !shut && !(q.flash > 0 && Math.floor(q.flash * 14) % 2), own = big && skin.drawBig, size = own ? skin.menuSize || 1.12 : big ? 1.75 : 1.25;
     D.ellipse(x, 0, 42, 30 - up * .3, 5, 'rgba(10,8,30,.3)'); x.translate(0, 41 - up); x.scale(size, size);
-    (own || skin.draw)(x, { t: t + q.i, phase: 0, speed: 0, air: up > 2 ? (q.hop > .5 ? -.5 : .4) : 0, lean: 0, blink: (t + q.i) % 3.1 < .11, grounded: up <= 2, big, crouch: false, anim: up > 2 ? 'jump' : 'idle' });
+    (own || skin.draw)(x, { t: t + q.i, phase: 0, speed: 0, air: up > 2 ? (q.hop > .5 ? -.5 : .4) : 0, lean: 0, blink: (t + q.i) % 3.1 < .11, grounded: up <= 2, big, crouch: false, anim: up > 2 ? 'jump' : 'idle', menu: true });
     if (shut) padlock(x, k, r);
   }
   // Mundo por abrir: su protagonista queda en sombra detrás de un candado.
