@@ -8,7 +8,7 @@
     const bosses = G.config?.boss !== false, sections = def.sections.filter(s => !s.only || (s.only === 'boss') === bosses); // con o sin enemigo final
     const height = Math.max(...sections.map(s => s.rows.length));
     const lines = Array.from({ length: height }, () => '');
-    const movers = [], marks = [], drops = [], winds = [], cannons = [], decor = []; let boss = null;
+    const movers = [], marks = [], drops = [], winds = [], cannons = [], stomps = [], geysers = [], decor = []; let boss = null;
     for (const s of sections) {
       const w = s.rows[0].length, pad = height - s.rows.length, x0 = lines[0].length;
       if (s.themeId && s.themeId !== marks.at(-1)?.themeId) marks.push({ col: marks.length ? x0 : 0, themeId: s.themeId });
@@ -19,6 +19,8 @@
       if (s.wind) winds.push({ dir: -1, period: 5, blow: 1.8, phase: 0, ...s.wind, x0: x0 * T, x1: (x0 + w) * T });
       for (const k of s.decor || []) decor.push({ ...k, x: (x0 + k.x + .5) * T });
       for (const k of s.cannons || []) cannons.push({ dir: -1, period: 3.4, phase: 0, ...k, x: (x0 + k.x + .5) * T });
+      for (const k of s.stomps || []) stomps.push({ phase: 0, ...k, x: (x0 + k.x + .5) * T });
+      for (const k of s.geysers || []) geysers.push({ phase: 0, ...k, x: (x0 + k.x + .5) * T });
       for (const m of s.movers || []) {
         movers.push({
           ax: (x0 + m.x) * T, ay: (pad + m.y) * T,
@@ -53,6 +55,7 @@
           case '*': L.gems.push({ x: cx, y: cy }); break;
           case 'E': L.enemies.push({ x: cx, y: bottom }); break;
           case 'V': L.enemies.push({ x: cx, y: cy + 21, fly: true }); break;
+          case 'N': L.enemies.push({ x: cx, y: bottom, nest: true }); break;
           case 'S': L.springs.push({ x: cx, y: bottom }); break;
           case 'C': L.checkpoints.push({ x: cx, y: bottom }); break;
           case 'P': L.start = { x: cx, y: bottom }; break;
@@ -81,7 +84,7 @@
       d.y1 = y; d.y0 = Math.min(L.groundY - 6.2 * T, y - 3 * T);
     }
 
-    G.buildTraps(L, winds, cannons);
+    G.buildTraps(L, winds, cannons, stomps, geysers);
     // Piezas fijas del escenario que cuentan algo: apoyadas en el suelo de su columna, sin efecto en el juego.
     L.decor = decor.map(d => { const c = Math.floor(d.x / T); let r = L.rows - 1; while (r > 0 && L.solid[r - 1][c]) r--; return { ...d, y: r * T }; });
 

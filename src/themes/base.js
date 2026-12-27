@@ -123,6 +123,21 @@
       D.circle(c, -4, -21, 23, P.brickDark); D.circle(c, -4, -22, 18, P.brick); for (let i = 0; i < 6; i++) { c.save(); c.translate(-4, -22); c.rotate(i * Math.PI / 3); D.round(c, -2, -18, 4, 18, 1, P.brickDark); c.restore(); } D.circle(c, -4, -22, 6, P.brickDark);
     },
     ball(c, P, t) { D.circle(c, 0, 0, 23, '#17121c'); D.circle(c, -2, -2, 20, '#3a3650'); D.ellipse(c, -8, -10, 7, 4, '#77718f', -.6); for (const x of [2, 13]) { D.ellipse(c, x, -1, 4.6, 6, '#fff'); D.circle(c, x + 1.6, 0, 2.6, P.ink); } },
+    geyser(c, P, t, { phase, k }, up) { // chorro. Origen: el suelo; up: altura
+      D.ellipse(c, 0, 1, 40, 8, P.groundDeep); D.ellipse(c, 0, 0, 30, 5, '#bfeaf4');
+      if (phase === 'warn') for (let i = 0; i < 6; i++) { const u = (t * 2.4 + i / 6) % 1; D.circle(c, Math.sin(i * 2.4) * 22, -u * 30 * (.4 + k), 7 * (1 - u) * (.4 + k), '#e8fbff'); }
+      if (phase !== 'on') return; const h = up * Math.min(1, k * 7, (1 - k) * 9), K = G.trazo; if (h < 4) return;
+      K.form(c, '#8fd4e8', [-26, 2], [-20, -h * .4, -24, -h * .8, -34, -h], [34, -h], [24, -h * .8, 20, -h * .4, 26, 2]);
+      for (let i = 0; i < 6; i++) { const u = (t * 1.9 + i * .37) % 1, x = (i % 3 - 1) * 13; K.blade(c, [[x, -h * u * .8], [x * 1.1, -h * (u * .8 + .1)], [x * 1.2, -h * (u * .8 + .2)]], 9, '#f4fdff'); }
+      for (let i = 0; i < 7; i++) D.circle(c, (i - 3) * 12, -h - 4 + Math.sin(t * 9 + i * 2) * 6, 13 + i % 3 * 4, i % 2 ? '#d9f5fb' : '#ffffff');
+    },
+    stomp(c, P, t, { phase, k }) { // pisotón. Origen: el suelo
+      const q = phase === 'warn' ? k : phase === 'lift' ? 1 - k : 1; D.ellipse(c, 0, 3, 30 + 58 * q, 6 + 8 * q, `rgba(10,8,20,${.25 + .4 * q})`); if (phase === 'warn') return;
+      const y = phase === 'fall' ? -(1 - k * k) * 900 : phase === 'lift' ? -k * k * 900 : 0; D.round(c, -62, y - 1000, 124, 1000, 30, P.enemyDark); D.round(c, -72, y - 40, 144, 42, 18, P.enemy);
+    },
+    nest(c, P, t, k) { // huevo que va a abrirse. k: 0 quieto; hasta 1, temblando
+      D.ellipse(c, 0, -3, 32, 8, P.brickDark); c.save(); c.rotate(k ? Math.sin(t * 42) * .16 * k : 0); D.ellipse(c, 0, -25, 21, 25, P.enemyDark); D.ellipse(c, 0, -26, 18, 22, P.enemyFace); if (k > .35) D.line(c, [[-15, -28], [-6, -22], [1, -31], [9, -23], [15, -29]], P.enemyDark, 3); c.restore();
+    },
     wind(c, P, w, h, t, k, dir) { // racha. Origen: esquina de lo que se ve; k: fuerza
       const A = c.globalAlpha, B = G.trazo.blade; for (let i = 0; i < 22; i++) {
         const v = 900 + i * 137 % 500, L = 120 + i * 67 % 150, span = w + 2 * L, q = (i * 271 + t * v) % span, x = dir < 0 ? w + L - q : q - L, y = h - 30 - (i * 149 % Math.max(200, h - 40)), b = Math.sin(t * 5 + i) * 6;
@@ -191,6 +206,10 @@
       slam: { count: 14, colors: ['#15110e', '#5b5048'], size: 9, speed: 300, life: .5, gravity: 800 },
       splat: { count: 9, colors: ['#15110e', '#2b2420'], size: 7, speed: 230, life: .4, gravity: 900 },
       hand: { count: 8, colors: ['#15110e', '#2b2420'], size: 8, speed: 260, life: .4, gravity: 900 },
+      thud: { count: 18, colors: ['#ffffff', '#cfc6c0'], size: 12, speed: 340, life: .55, spread: 'floor' },
+      charge: { count: 10, colors: ['#ffffff', '#cfc6c0'], size: 11, speed: 260, life: .5, spread: 'floor' },
+      geyser: { count: 12, colors: ['#ffffff', '#bfeaf4'], size: 8, speed: 320, life: .5, gravity: 700 },
+      hatch: { count: 12, colors: ['#fff3d6', '#d8b88a'], size: 8, speed: 300, life: .5, gravity: 1000 },
       hop: { count: 14, colors: ['#ffcf3f', '#00c8c8', '#ff4f6d', '#ffffff'], size: 7, speed: 420, life: .9, gravity: 420 }
     },
     sounds: { // sintetizados; notes = [Hz...], slide = multiplicador final de tono
@@ -201,6 +220,11 @@
       cannon: { wave: 'sawtooth', notes: [92], slide: .4, dur: .22, vol: .16 },
       ballhit: { wave: 'square', notes: [180], slide: .4, dur: .13, vol: .1 },
       gust: { wave: 'sine', notes: [420, 560, 470], slide: 1.25, dur: .3, vol: .05 },
+      thud: { wave: 'sine', notes: [70], slide: .5, dur: .28, vol: .32 },
+      charge: { wave: 'sawtooth', notes: [110, 92], slide: .7, dur: .22, vol: .13 },
+      geyser: { wave: 'sine', notes: [180], slide: 3, dur: .3, vol: .12 },
+      nest: { wave: 'triangle', notes: [760, 700, 820], dur: .05, vol: .1 },
+      hatch: { wave: 'triangle', notes: [520, 910], slide: 1.3, dur: .08, vol: .15 },
       stomp: { wave: 'square', notes: [240], slide: .35, dur: .13, vol: .1 },
       spring: { wave: 'sine', notes: [220], slide: 3.4, dur: .28, vol: .25 },
       sink: { wave: 'triangle', notes: [196], slide: .6, dur: .16, vol: .16 },

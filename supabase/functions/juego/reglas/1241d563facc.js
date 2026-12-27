@@ -56,7 +56,7 @@ export default (function (globalThis) {
     const bosses = G.config?.boss !== false, sections = def.sections.filter(s => !s.only || (s.only === 'boss') === bosses); // con o sin enemigo final
     const height = Math.max(...sections.map(s => s.rows.length));
     const lines = Array.from({ length: height }, () => '');
-    const movers = [], marks = [], drops = [], winds = [], cannons = [], decor = []; let boss = null;
+    const movers = [], marks = [], drops = [], winds = [], cannons = [], stomps = [], geysers = [], decor = []; let boss = null;
     for (const s of sections) {
       const w = s.rows[0].length, pad = height - s.rows.length, x0 = lines[0].length;
       if (s.themeId && s.themeId !== marks.at(-1)?.themeId) marks.push({ col: marks.length ? x0 : 0, themeId: s.themeId });
@@ -67,6 +67,8 @@ export default (function (globalThis) {
       if (s.wind) winds.push({ dir: -1, period: 5, blow: 1.8, phase: 0, ...s.wind, x0: x0 * T, x1: (x0 + w) * T });
       for (const k of s.decor || []) decor.push({ ...k, x: (x0 + k.x + .5) * T });
       for (const k of s.cannons || []) cannons.push({ dir: -1, period: 3.4, phase: 0, ...k, x: (x0 + k.x + .5) * T });
+      for (const k of s.stomps || []) stomps.push({ phase: 0, ...k, x: (x0 + k.x + .5) * T });
+      for (const k of s.geysers || []) geysers.push({ phase: 0, ...k, x: (x0 + k.x + .5) * T });
       for (const m of s.movers || []) {
         movers.push({
           ax: (x0 + m.x) * T, ay: (pad + m.y) * T,
@@ -101,6 +103,7 @@ export default (function (globalThis) {
           case '*': L.gems.push({ x: cx, y: cy }); break;
           case 'E': L.enemies.push({ x: cx, y: bottom }); break;
           case 'V': L.enemies.push({ x: cx, y: cy + 21, fly: true }); break;
+          case 'N': L.enemies.push({ x: cx, y: bottom, nest: true }); break;
           case 'S': L.springs.push({ x: cx, y: bottom }); break;
           case 'C': L.checkpoints.push({ x: cx, y: bottom }); break;
           case 'P': L.start = { x: cx, y: bottom }; break;
@@ -110,6 +113,7 @@ export default (function (globalThis) {
     });
     if (!L.start || !L.goal) throw new Error('El nivel necesita una salida (P) y una meta (G)');
     L.width = L.cols * T; L.height = L.rows * T;
+    L.checkpoints.sort((a, b) => a.x - b.x); // se leen fila a fila: sin ordenar, un control en alto quedaba antes que otros más atrás y no guardaba el avance
     L.par = def.par ? def.par + sections.reduce((a, s) => a + (s.par || 0), 0) : Math.round(L.cols / 3.2); L.lastBox = L.blocks.findLastIndex(b => b.type === 'question'); // segundos de una buena partida
 
     // Una plataforma que se hunde se para al llegar al suelo o a una caja, si los tiene debajo.
@@ -128,7 +132,7 @@ export default (function (globalThis) {
       d.y1 = y; d.y0 = Math.min(L.groundY - 6.2 * T, y - 3 * T);
     }
 
-    G.buildTraps(L, winds, cannons);
+    G.buildTraps(L, winds, cannons, stomps, geysers);
     // Piezas fijas del escenario que cuentan algo: apoyadas en el suelo de su columna, sin efecto en el juego.
     L.decor = decor.map(d => { const c = Math.floor(d.x / T); let r = L.rows - 1; while (r > 0 && L.solid[r - 1][c]) r--; return { ...d, y: r * T }; });
 
@@ -167,6 +171,9 @@ export default (function (globalThis) {
 //   swing en un móvil        { len, deg }: cuelga de un punto len casillas más arriba y se balancea deg grados a cada lado, en period segundos
 //   cannons en una sección   [{ x, dir, period, phase, range }]: bala a ras de suelo que se salta o se pisa
 //   V en las filas del nivel enemigo volador, que va y viene en onda
+//   N en las filas del nivel nido: un huevo inofensivo que eclosiona al acercarse y se convierte en un enemigo de tierra
+//   stomps en una sección    [{ x, period, phase }]: pisotón que cae del cielo sobre su columna; antes avisa la sombra
+//   geysers en una sección   [{ x, period, on, phase, up }]: chorro que sube a quien se pone encima hasta up casillas, durante on segundos
 (function (G) {
   const T = G.TILE;
   // Tiempos en segundos, distancias en casillas.
@@ -174,7 +181,10 @@ export default (function (globalThis) {
     wind: { warn: .7, rise: .3, air: 3.2, ground: 2.2 }, // aviso, lo que tarda en coger fuerza y lo que arrastra por segundo. Agachado no arrastra
     blink: { warn: .8, fade: .25 },                     // parpadeo antes de irse y lo que tarda en aparecer
     ball: { warn: .7, speed: 4.8, r: 22, up: 48, range: 9 },
-    fly: { amp: .75, period: 2.4, reach: 3 }
+    fly: { amp: .75, period: 2.4, reach: 3 },
+    nest: { near: 6, high: 4, time: .7 },               // a qué distancia despierta el huevo y lo que tarda en romperse
+    stomp: { warn: 1.1, fall: .22, stay: .6, lift: .5, w: 62 }, // sombra, caída, apoyado y vuelta arriba. Solo hace daño al caer; w: media anchura
+    geyser: { warn: .8, w: 44, up: 6, speed: 8.6 }      // burbujeo antes de salir, media anchura, altura y velocidad a la que sube
   };
   const cycle = (d, clock) => (((clock / d.period + (d.phase || 0)) % 1) + 1) % 1 * d.period;
 
@@ -211,8 +221,47 @@ export default (function (globalThis) {
     const x = d.x + d.dir * (78 + (q - R.ball.warn) * R.ball.speed * T); return (d.x1 - x) * d.dir > 0 ? { phase: 'fly', k: 1, n, x, y: d.y - R.ball.up } : null;
   };
 
+  // Pisotón: { phase: 'warn' | 'fall' | 'stay' | 'lift', k: de 0 a 1 }, o null mientras no hay nada.
+  G.stompAt = function (d, clock) {
+    let q = cycle(d, clock); for (const phase of ['warn', 'fall', 'stay', 'lift']) { if (q < R.stomp[phase]) return { phase, k: q / R.stomp[phase] }; q -= R.stomp[phase]; }
+    return null;
+  };
+  // Géiser: { phase: 'calm' | 'warn' | 'on', k: avance de la fase, de 0 a 1 }
+  G.geyserAt = function (d, clock) {
+    const q = cycle(d, clock) - (d.period - d.on - R.geyser.warn);
+    return q < 0 ? { phase: 'calm', k: 0 } : q < R.geyser.warn ? { phase: 'warn', k: q / R.geyser.warn } : { phase: 'on', k: (q - R.geyser.warn) / d.on };
+  };
+  // Lo que sube el chorro: se llama tras la gravedad. Se puede salir hacia los lados en cualquier momento.
+  G.geyserLift = function (L, s, dt, emit) {
+    const p = s.player, cx = p.x + p.w / 2, feet = p.y + p.h;
+    L.geysers.forEach((d, i) => {
+      const o = G.geyserAt(d, s.clock); if (o.phase !== 'on') return;
+      if (G.geyserAt(d, s.clock - dt).phase === 'warn') emit('geyser', d.x, d.y, { index: i });
+      if (s.won || Math.abs(cx - d.x) > R.geyser.w || feet > d.y + 2 || feet < d.y - (d.up || R.geyser.up) * T) return;
+      p.vy = Math.max(-R.geyser.speed * T, Math.min(p.vy, 4 * T) - 170 * T * dt); p.jumping = p.grounded = false; p.leap = 0; p.coyote = 0;
+    });
+  };
+  // Pisotones: dañan a quien esté en su columna mientras caen.
+  G.stepStomps = function (L, s, dt, { emit, hurt }) {
+    const p = s.player; L.stomps.forEach((d, i) => {
+      const o = G.stompAt(d, s.clock); if (!o) return;
+      if (o.phase === 'stay' && G.stompAt(d, s.clock - dt)?.phase === 'fall') emit('thud', d.x, d.y, { index: i });
+      if (s.won || !(o.phase === 'fall' && o.k > .5 || o.phase === 'stay' && o.k < .1)) return;
+      if (Math.abs(p.x + p.w / 2 - d.x) < R.stomp.w + p.w / 2 - 8 && p.y < d.y) hurt();
+    });
+  };
+  // Nido: devuelve true mientras siga siendo un huevo.
+  G.stepNest = function (e, p, dt, i, emit) {
+    if (!e.egg) return false; const x = e.x + e.w / 2, d = p.x + p.w / 2 - x;
+    if (!e.t && Math.abs(d) < R.nest.near * T && Math.abs(p.y + p.h - e.y - e.h) < R.nest.high * T) emit('nest', x, e.y + 20, { index: i }); else if (!e.t) return true;
+    if ((e.t += dt) >= R.nest.time) { e.egg = false; e.dir = d < 0 ? -1 : 1; emit('hatch', x, e.y + 20, { index: i }); }
+    return true;
+  };
+
   // Datos del nivel: se llama al construirlo, con el terreno ya leído.
-  G.buildTraps = function (L, winds, cannons) {
+  G.buildTraps = function (L, winds, cannons, stomps = [], geysers = []) {
+    const floor = d => { const c = Math.floor(d.x / T); let r = L.rows - 1; while (r > 0 && L.solid[r - 1][c]) r--; return { ...d, y: r * T }; };
+    L.stomps = stomps.map(floor); L.geysers = geysers.map(floor);
     L.winds = winds; L.cannons = cannons.map(d => {
       const c = Math.floor(d.x / T); let r = L.rows - 1; while (r > 0 && L.solid[r - 1][c]) r--; // apoyado en el suelo de su columna
       let far = 1; const row = r - 1; while (far < (d.range || R.ball.range) && L.solid[row][c + d.dir * far] === false) far++;
@@ -220,8 +269,8 @@ export default (function (globalThis) {
     });
   };
 
-  // Balas: quien las pisa rebota y las tumba; si no, hacen daño. ctx: { emit, hurt(), bounce() }
-  G.stepBalls = function (L, s, dt, { emit, hurt, bounce }) {
+  // Balas: quien las pisa rebota y las tumba; si no, hacen daño. ctx: { emit, hurt(), bounce(), treads(y) }
+  G.stepBalls = function (L, s, dt, { emit, hurt, bounce, treads }) {
     const p = s.player, r = R.ball.r;
     L.cannons.forEach((d, i) => {
       const o = G.ballAt(d, s.clock), was = G.ballAt(d, s.clock - dt);
@@ -229,7 +278,7 @@ export default (function (globalThis) {
       if (was?.phase === 'fly' && o?.phase !== 'fly' && s.balls[i] !== was.n) emit('ballend', was.x, was.y, { index: i });
       if (o?.phase !== 'fly' || s.balls[i] === o.n || s.won) return;
       if (Math.abs(o.x - (p.x + p.w / 2)) > r + p.w / 2 - 6 || p.y + p.h < o.y - r || p.y > o.y + r - 4) return;
-      if (p.vy > 0 && p.py + p.h <= o.y + 4) { s.balls[i] = o.n; bounce(); emit('ballhit', o.x, o.y, { index: i }); } else hurt();
+      if (treads(o.y + 4)) { s.balls[i] = o.n; bounce(); emit('ballhit', o.x, o.y, { index: i }); } else hurt();
     });
   };
   // Enemigo volador: avanza y vuelve como los demás, subiendo y bajando.
@@ -237,31 +286,32 @@ export default (function (globalThis) {
 })(globalThis.G ??= {});
 // Enemigo final y superpoder de la última pregunta. Solo reglas: el dibujo de cada enemigo está en src/bosses.
 // Es igual en todos los mundos. Una sección del nivel con boss: { id, hp, calm, rage } es la zona de la pelea.
-//   calm y rage: ataques en orden, con la vida alta y a partir de la mitad (en rage, quien no lleva el poder tiene un descanso tras cada ataque). 'rest' es el descanso en que se le salta encima con facilidad.
+//   calm y rage: ataques en orden, con la vida alta y a partir de la mitad (en rage, quien no lleva el poder tiene un descanso tras cada ataque). 'charge' es la embestida (la usa el Concavenator). 'rest' es el descanso en que se le salta encima con facilidad.
 // Se desactiva en todos los mundos con boss: false en src/config.js (ver buildLevel).
 (function (G) {
   const T = G.TILE; G.bosses = {}; G.registerBoss = (id, def) => { G.bosses[id] = { ...def, id }; };
   // Dificultad. Tiempos en segundos, distancias en casillas.
   const B = G.BOSS = {
     wake: 1.5,                                    // aparición, sin atacar
-    warn: { spit: .65, slam: .9, hands: .4 },     // aviso antes de cada ataque
-    act: { spit: 1.5, slam: 1, hands: 2.3 },      // lo que dura
+    warn: { spit: .65, slam: .9, hands: .4, charge: .95 }, // aviso antes de cada ataque
+    act: { spit: 1.5, slam: 1, hands: 2.3, charge: 2.4 }, // lo que dura
     rest: 2.3, idle: .4,                            // descanso y pausa entre ataques
     safe: { shot: 2, stomp: 1.7 },                // tras un golpe no recibe otro
     damage: { shot: 1, stomp: 1 },                // cada golpe quita una vida, sea lanzando o saltando encima (Carlos, 23-12-2026)
     enter: 3.2, far: 8.7, near: 7.5, walk: 2.2, // casillas: lo que se entra antes de que se cierre el paso, a qué distancia surge, a cuál se acerca, y su velocidad
     glob: { fly: 1.15, up: 3.1, gap: 2.7, r: 17 },  // gotas en arco: tiempo de vuelo, altura, separación y tamaño
     wave: { speed: 2.8, gain: 3.6, top: 7, w: 30, h: 44 }, // ola a ras de suelo: sale despacio y acelera, para que de cerca dé tiempo a saltarla; media anchura y altura que hacen daño
+    charge: { speed: 7, room: 4.7 },               // embestida: cruza la zona agachado y se para a unas casillas del borde, para no dejar encerrado al jugador
     hand: { warn: .95, up: .8, gap: 2.8, w: 20, h: 120 },
     shot: { speed: 11, range: 10, max: 2, r: 26 } // versos: velocidad, alcance y cuántos puede haber a la vez
   };
-  const SIZE = { up: { w: 104, h: 285 }, rest: { w: 150, h: 172 } }; // media anchura y altura del cuerpo
+  const SIZE = { up: { w: 104, h: 285 }, rest: { w: 150, h: 172 }, charge: { w: 112, h: 128 } }; // media anchura y altura del cuerpo
 
   G.createBoss = L => L.boss && {
     x: L.boss.x1 - 6.5 * T, px: L.boss.x1 - 6.5 * T, y: L.groundY, dir: -1, hp: L.boss.hp, max: L.boss.hp,
     mode: 'sleep', t: 0, step: 0, did: 0, safe: 0, shown: 0, ammo: [], gone: 0   // ammo: gotas, olas y manos en juego
   };
-  const body = b => b.mode === 'rest' ? SIZE.rest : SIZE.up;
+  const body = b => SIZE[b.mode] || SIZE.up;
   // Límites del jugador: el lado del libro está cerrado hasta vencer; el de entrada, solo durante la pelea.
   G.bossWalls = (L, s) => { const b = s.boss; return !b || b.hp <= 0 ? null : { x0: b.mode === 'sleep' ? -1e9 : L.boss.x0 + 26, x1: L.boss.x1 - 26 }; };
   G.givePrize = function (L, s, x) { // el objeto del poder, a unos pasos y siempre en el suelo de la zona final
@@ -324,7 +374,8 @@ export default (function (globalThis) {
       }
       if (b.mode === 'slam' && q >= 0 && !b.did) { b.did = 1; b.ammo.push({ kind: 'wave', t: 0, x: b.x + b.dir * 210, px: b.x + b.dir * 210, y: b.y, dir: b.dir }); emit('slam', b.x + b.dir * 200, b.y); }
       if (b.mode === 'hands' && q >= 0) while (b.did < 3 && q >= b.did * .35) { const k = [0, -1, 1][b.did++]; if (k === 0) b.aim = cx; b.ammo.push({ kind: 'hand', t: 0, x: b.aim + k * B.hand.gap * T, y: b.y }); }
-      if (q > B.act[b.mode]) go('idle');
+      if (b.mode === 'charge' && q >= 0) { if (!b.did) { b.did = 1; emit('charge', b.x, b.y); } b.x += b.dir * B.charge.speed * T * dt; const m = B.charge.room * T, x0 = w.x0 + m, x1 = w.x1 - m; if (b.dir < 0 ? b.x < x0 : b.x > x1) { b.x = Math.max(Math.min(b.px, x0), Math.min(Math.max(b.px, x1), b.x)); go('idle'); } }
+      if (b.mode !== 'idle' && q > B.act[b.mode]) go('idle');
     }
 
     // Lo que ha lanzado
@@ -355,7 +406,7 @@ export default (function (globalThis) {
       if (hit(L, s, 'stomp', emit) && b.mode === 'rest') go('idle');
     } else if (b.mode === 'rest' || b.mode === 'idle' && b.t < .3) { // agotado no hace daño: solo cierra el paso, y se puede saltar desde pegado
       const out = dx < 0 ? -1 : 1; if ((p.x - p.px) * out < 0) p.x = p.px; if (p.vx * out < 0) p.vx = 0;
-      if (Math.abs(dx) < .94) p.x += out * 4;
+      if (Math.abs(dx) < .94) p.x = Math.max(w.x0 + 26, Math.min(w.x1 - 26 - p.w, p.x + out * 4)); // sin sacarlo nunca de la zona
     } else hurt();
   };
 })(globalThis.G ??= {});
@@ -370,13 +421,13 @@ export default (function (globalThis) {
   const solid = (L, s, c, r) => { const b = L.blockAt(c, r); return b < 0 ? L.isSolid(c, r) : s.blocks[b] !== BROKEN; };
 
   const freshEnemies = L => L.enemies.map(e => ({
-    x: e.x - 24, y: e.y - 42, w: 48, h: 42, px: e.x - 24, py: e.y - 42, dir: -1, alive: true, ...(e.fly && { fly: true, t: 0 })
+    x: e.x - 24, y: e.y - 42, w: 48, h: 42, px: e.x - 24, py: e.y - 42, dir: -1, alive: true, ...(e.fly && { fly: true, t: 0 }), ...(e.nest && { egg: true, t: 0 })
   }));
 
   function placePlayer(p, spot) {
     p.x = p.px = spot.x - p.w / 2; p.y = p.py = spot.y - p.h;
     p.vx = p.vy = 0; p.grounded = true; p.ride = -1; p.jumping = false;
-    p.coyote = p.buffer = 0; p.facing = 1; p.safe = 0.5; p.run = false; p.leap = 0;
+    p.coyote = p.buffer = 0; p.facing = 1; p.safe = 0.5; p.run = false; p.leap = 0; p.sprung = 0;
   }
 
   G.createState = function (L) {
@@ -466,15 +517,13 @@ export default (function (globalThis) {
 
   // El símbolo que suelta una caja: asoma despacio y echa a andar. Cae, rebota en las paredes y se pierde si cae a un hueco.
   const PARTY = G.PARTY = { beat: .42, hops: 7, time: 3.9 }; // celebración: segundos por golpe, saltos y duración total
-  const RISE = .9, ITEM = 44, CATCH = 2.9; G.CARRY = 34; // altura sobre la cabeza a la que acompaña el símbolo
+  const RISE = .9, ITEM = 44; G.CARRY = 34; // altura sobre la cabeza a la que acompaña el símbolo
   G.coin = (a, b) => { let h = Math.imul(a + 1, 0x9e3779b1) ^ Math.imul(b + 1, 0x85ebca6b); h = Math.imul(h ^ h >>> 15, 0x2c1b3c6d); h ^= h >>> 13; return h & 1 ? 1 : -1; }; // cara o cruz a partir de dos números enteros
-  function sprout(L, s, i, tune) {
+  function sprout(L, s, i) {
     const b = L.blocks[i], make = dir => ({ block: i, t: 0, w: ITEM, h: ITEM, x: b.x - ITEM / 2, y: b.y - ITEM / 2, px: b.x - ITEM / 2, py: b.y - ITEM / 2, dir, vy: 0, grounded: false });
-    // Sale al azar hacia un lado u otro, para que unas veces toque avanzar y otras volver atrás. Un lado por el que se perdería antes de CATCH
-    // segundos no entra en el sorteo; si no vale ninguno, va por el que más dura.
+    // Sale al azar hacia un lado u otro, en todas las cajas por igual. Si va hacia un precipicio, cae y se pierde (Carlos, 2026-12-23).
     // El azar sale del instante exacto del golpe: nadie puede preverlo al jugar y, al repetir la partida en el servidor, da lo mismo.
-    const life = dir => { const it = make(dir); for (let q = 0; q < 8; q += 1 / 120) if (!moveItem(L, s, it, 1 / 120, tune)) return q; return 8; };
-    const right = life(1), left = life(-1); return make(Math.min(right, left) >= CATCH ? G.coin(Math.round(s.clock * 120), i) : right >= left ? 1 : -1);
+    return make(G.coin(Math.round(s.clock * 120), i));
   }
   function moveItem(L, s, it, dt, tune) { // devuelve false cuando se ha perdido
     it.px = it.x; it.py = it.y; it.t += dt;
@@ -495,7 +544,7 @@ export default (function (globalThis) {
     if (i < 0) return;
     const b = L.blocks[i], top = b.r * T;
     s.enemies.forEach((e, k) => { if (e.alive && Math.abs(e.y + e.h - top) < 3 && e.x + e.w > b.x - 32 && e.x < b.x + 32) kill(s, e, k, emit); });
-    if (b.type === 'question' && s.blocks[i] === FRESH) { s.blocks[i] = USED; s.items.push(sprout(L, s, i, tune)); emit('sprout', b.x, b.y, { index: i }); }
+    if (b.type === 'question' && s.blocks[i] === FRESH) { s.blocks[i] = USED; s.items.push(sprout(L, s, i)); emit('sprout', b.x, b.y, { index: i }); }
     else if (b.type === 'brick' && p.big) { s.blocks[i] = BROKEN; emit('break', b.x, b.y, { index: i }); }
     else emit('bump', b.x, b.y, { index: i });
   }
@@ -529,7 +578,10 @@ export default (function (globalThis) {
     const p = s.player;
     emit('die', p.x + p.w / 2, Math.min(p.y + p.h / 2, L.height));
     s.deaths++;
-    s.enemies = freshEnemies(L); s.balls.fill(-1);
+    // Se repite solo la pantalla que empieza en el último control: ahí vuelven los enemigos y se descuentan los que ya se habían eliminado.
+    // Los eliminados antes de ese punto no vuelven, aunque se retroceda, y siguen contando (Carlos, 2026-12-24).
+    const from = s.checkpoint < 0 ? -Infinity : L.checkpoints[s.checkpoint].x; s.enemies = freshEnemies(L); s.balls.fill(-1);
+    L.enemies.forEach((o, i) => { if (!s.downed[i]) return; if (o.x < from) s.enemies[i].alive = false; else { s.downed[i] = false; s.stomps--; } });
     for (const m of s.movers) m.sink = m.fall = m.free = 0;
     p.big = p.crouch = p.power = false; p.h = SMALL; p.cast = 0; G.resetBoss(L, s);
     placePlayer(p, s.checkpoint < 0 ? L.start : L.checkpoints[s.checkpoint]);
@@ -570,7 +622,7 @@ export default (function (globalThis) {
     // --- Salto
     p.coyote = p.grounded ? tune.coyote : p.coyote - dt;
     p.buffer = input.jumpPressed && !s.won ? tune.buffer : p.buffer - dt;
-    p.safe -= dt;
+    p.safe -= dt; p.sprung = Math.max(0, p.sprung - dt);
     if (p.grounded) p.leap = tune.jumps.findLastIndex(j => Math.abs(p.vx) >= j.from * T - 1);
     const leap = tune.jumps[p.leap];
     if (p.buffer > 0 && p.coyote > 0) {
@@ -587,6 +639,7 @@ export default (function (globalThis) {
     }
     const g = p.vy < 0 && (!p.jumping || input.jump) ? leap.up : leap.down;
     p.vy = Math.min(tune.maxFall * T, p.vy + g * T * dt);
+    G.geyserLift(L, s, dt, emit);
 
     // --- Mover y chocar
     const wasGrounded = p.grounded, speed = p.vy, at = { x: p.x, y: p.y, ride: p.ride };
@@ -615,12 +668,14 @@ export default (function (globalThis) {
       else if (p.big) { p.big = false; resize(L, s, false); p.safe = tune.hurtSafe; emit('hurt', p.x + p.w / 2, p.y + p.h / 2); } else s.dying = true;
     };
 
-    const bounce = () => { p.vy = -(input.jump ? tune.stomp : tune.stompLow) * T; p.leap = 0; p.jumping = p.grounded = false; };
+    const bounce = () => { p.vy = -(input.jump ? tune.stomp : tune.stompLow) * T; p.leap = 0; p.jumping = p.grounded = false; p.sprung = .12; };
+    // ¿Pisa algo cuyo borde de arriba está en y? Vale mientras cae y también justo después de rebotar en otro: si hay varios juntos, caen todos.
+    const treads = y => (p.vy > 0 || p.sprung > 0) && p.py + p.h <= y;
 
     // --- Enemigos
     s.enemies.forEach((e, i) => {
       e.px = e.x; e.py = e.y;
-      if (!e.alive) return;
+      if (!e.alive || G.stepNest(e, p, dt, i, emit)) return;
       if (e.fly) e.y = G.flyY(L.enemies[i], e.t += dt) - e.h;
       const nx = e.x + e.dir * tune.enemySpeed * T * dt;
       const front = e.dir > 0 ? nx + e.w : nx, row = Math.floor((e.y + e.h + 2) / T);
@@ -628,7 +683,7 @@ export default (function (globalThis) {
         || (nx + e.w / 2 - L.enemies[i].x) * e.dir > (e.fly ? G.TRAPS.fly.reach : 3.5) * T;
       if (blocked) e.dir *= -1; else e.x = nx;
       if (s.won || p.x + p.w < e.x + 6 || p.x > e.x + e.w - 6 || p.y + p.h < e.y || p.y > e.y + e.h) return;
-      if (p.vy > 0 && p.py + p.h <= e.y + e.h * .6) {
+      if (treads(e.y + e.h * .6)) {
         bounce(); kill(s, e, i, emit);
       } else hurt();
     });
@@ -640,7 +695,8 @@ export default (function (globalThis) {
       if (!s.won && Math.abs(d.x - cx) < 13 + p.w / 2 && q.y > p.y + 4 && q.y - 40 < p.y + p.h) hurt();
     });
 
-    G.stepBalls(L, s, dt, { emit, hurt, bounce });
+    G.stepStomps(L, s, dt, { emit, hurt });
+    G.stepBalls(L, s, dt, { emit, hurt, bounce, treads });
     G.stepBoss(L, s, input, dt, tune, { emit, hurt, power() { p.power = p.big = true; resize(L, s, false); p.safe = Math.max(p.safe, 1); } });
 
     // --- Recoger, puntos de control, meta
@@ -673,26 +729,31 @@ export default (function (globalThis) {
 })(globalThis.G ??= {});
 // Puntuación. Un solo sitio para decidir cuánto vale cada cosa.
 (function (G) {
-  G.POINTS = { coin: 50, gem: 500, stomp: 100, right: 1000, streak: 250, death: -250, finish: 1000, boss: 2000, time: 5000 };
+  G.POINTS = { coin: 50, gem: 500, stomp: 100, right: 1000, streak: 250, death: -250, finish: 1000, boss: 2000, time: 5000, full: 5000 };
   // El tiempo siempre cuenta: P.time al acabar en el tiempo de referencia del nivel (par), el doble en la mitad y la mitad en el doble.
   G.timePoints = (par, time) => Math.round(G.POINTS.time * par / Math.max(1, time));
   // Marcas guardadas con la fórmula anterior (40 puntos por segundo bajo la referencia): mismas partidas, con los puntos de tiempo de ahora.
   G.SCORE_V = 2;
   G.upgradeScore = (e, par) => e.v === G.SCORE_V || !par ? e : { ...e, v: G.SCORE_V, score: Math.max(0, e.score - Math.max(0, Math.round((par - e.time) * 40)) + G.timePoints(par, e.time)) };
-  // Devuelve el total y el desglose que se enseña al llegar a la meta.
+  // Camino perfecto: todas las monedas y objetos, todos los enemigos (el final incluido) y todas las preguntas acertadas, sin morir ni una vez. El tiempo no cuenta, y encoger por un golpe no es morir.
+  const n = a => a.filter(Boolean).length, asks = L => L.blocks.filter(b => b.type === 'question').length;
+  G.complete = (L, s) => !s.deaths && n(s.coins) === L.coins.length && n(s.gems) === L.gems.length && s.stomps === L.enemies.length && s.right === asks(L) && (!L.boss || s.beaten);
+  // Devuelve el total y el desglose que se enseña al llegar a la meta: [nombre, cantidad, puntos, ¿conseguido entero?].
   G.score = function (L, s, gemName = 'gemas') {
-    const P = G.POINTS, n = a => a.filter(Boolean).length, coins = n(s.coins), gems = n(s.gems);
+    const P = G.POINTS, full = G.complete(L, s), of = (name, got, all, pts) => [name, `${got} de ${all}`, got * pts, all > 0 && got === all];
     const parts = [
-      ['Aciertos', `${s.right} de ${L.blocks.filter(b => b.type === 'question').length}`, s.right * P.right],
+      of('Aciertos', s.right, asks(L), P.right),
       ['Mejor racha', String(s.bestStreak), Math.max(0, s.bestStreak - 1) * P.streak],
       ['Tiempo', G.clock(s.time), G.timePoints(L.par, s.time)],
       ['Llegar a la meta', '', P.finish],
-      ...(L.boss ? [['Enemigo final', s.beaten ? 'Vencido' : '', s.beaten ? P.boss : 0]] : []),
-      [`Monedas y ${gemName}`, `${coins} y ${gems}`, coins * P.coin + gems * P.gem],
-      ['Enemigos', String(s.stomps), s.stomps * P.stomp],
-      ['Caídas', String(s.deaths), s.deaths ? s.deaths * P.death : 0]
+      ...(L.boss ? [['Enemigo final', s.beaten ? 'Vencido' : '', s.beaten ? P.boss : 0, s.beaten]] : []),
+      of('Monedas', n(s.coins), L.coins.length, P.coin),
+      ...(L.gems.length ? [of(gemName[0].toUpperCase() + gemName.slice(1), n(s.gems), L.gems.length, P.gem)] : []),
+      of('Enemigos', s.stomps, L.enemies.length, P.stomp),
+      ['Caídas', String(s.deaths), s.deaths ? s.deaths * P.death : 0, !s.deaths],
+      ...(full ? [['Camino perfecto', '', P.full, true]] : [])
     ];
-    return { total: Math.max(0, parts.reduce((a, p) => a + p[2], 0)), parts };
+    return { total: Math.max(0, parts.reduce((a, p) => a + p[2], 0)), parts, full };
   };
   G.clock = s => `${Math.floor(s / 60)}:${(Math.floor(s * 10) % 600 / 10).toFixed(1).padStart(4, '0').replace('.', ',')}`;
 })(globalThis.G ??= {});
@@ -775,7 +836,7 @@ export default (function (globalThis) {
     return s.won ? { ok: true, entry: G.entry(L, s) } : fail('meta');
   };
   // La marca que se guarda, igual en el navegador y en el servidor.
-  G.entry = (L, s) => ({ score: G.score(L, s).total, time: Math.round(s.time * 10) / 10, right: s.right, asked: s.asked, deaths: s.deaths });
+  G.entry = (L, s) => ({ score: G.score(L, s).total, full: G.complete(L, s), time: Math.round(s.time * 10) / 10, right: s.right, asked: s.asked, deaths: s.deaths });
 })(globalThis.G ??= {});
 // Leyenda:  # suelo   = plataforma que se atraviesa desde abajo   ? caja de pregunta   B ladrillo
 //           o moneda   * gema grande   E enemigo   S muelle   ~ plataforma que se hunde al pisarla   C punto de control   P salida   G meta   . vacío
@@ -1120,7 +1181,7 @@ export default (function (globalThis) {
         '........................',
         '........................',
         '########################'] },
-      { name: 'Poemas: el libro', only: 'boss', rows: [
+      { name: 'La fiesta del Tajo', themeId: 'camoes-fiesta', only: 'boss', rows: [
         '..............',
         '..............',
         '..............',
@@ -1562,7 +1623,7 @@ export default (function (globalThis) {
       'camoes-seco': PARAISO, 'camoes-paraiso': PARAISO, 'camoes-rio': PARAISO,
       'camoes-fuego': TORMENTA, 'camoes-mar': TORMENTA,
       'camoes-calma': CALMA,
-      'camoes-letras': LETRAS, 'camoes-poemas': LETRAS
+      'camoes-letras': LETRAS, 'camoes-poemas': LETRAS, 'camoes-fiesta': LETRAS
     } } });
 })(globalThis.G ??= {});
 // Goya: nivel, preguntas, protagonista, escenario inicial y sonido.

@@ -9,7 +9,7 @@
   const solid = (L, s, c, r) => { const b = L.blockAt(c, r); return b < 0 ? L.isSolid(c, r) : s.blocks[b] !== BROKEN; };
 
   const freshEnemies = L => L.enemies.map(e => ({
-    x: e.x - 24, y: e.y - 42, w: 48, h: 42, px: e.x - 24, py: e.y - 42, dir: -1, alive: true, ...(e.fly && { fly: true, t: 0 })
+    x: e.x - 24, y: e.y - 42, w: 48, h: 42, px: e.x - 24, py: e.y - 42, dir: -1, alive: true, ...(e.fly && { fly: true, t: 0 }), ...(e.nest && { egg: true, t: 0 })
   }));
 
   function placePlayer(p, spot) {
@@ -227,6 +227,7 @@
     }
     const g = p.vy < 0 && (!p.jumping || input.jump) ? leap.up : leap.down;
     p.vy = Math.min(tune.maxFall * T, p.vy + g * T * dt);
+    G.geyserLift(L, s, dt, emit);
 
     // --- Mover y chocar
     const wasGrounded = p.grounded, speed = p.vy, at = { x: p.x, y: p.y, ride: p.ride };
@@ -262,7 +263,7 @@
     // --- Enemigos
     s.enemies.forEach((e, i) => {
       e.px = e.x; e.py = e.y;
-      if (!e.alive) return;
+      if (!e.alive || G.stepNest(e, p, dt, i, emit)) return;
       if (e.fly) e.y = G.flyY(L.enemies[i], e.t += dt) - e.h;
       const nx = e.x + e.dir * tune.enemySpeed * T * dt;
       const front = e.dir > 0 ? nx + e.w : nx, row = Math.floor((e.y + e.h + 2) / T);
@@ -282,6 +283,7 @@
       if (!s.won && Math.abs(d.x - cx) < 13 + p.w / 2 && q.y > p.y + 4 && q.y - 40 < p.y + p.h) hurt();
     });
 
+    G.stepStomps(L, s, dt, { emit, hurt });
     G.stepBalls(L, s, dt, { emit, hurt, bounce, treads });
     G.stepBoss(L, s, input, dt, tune, { emit, hurt, power() { p.power = p.big = true; resize(L, s, false); p.safe = Math.max(p.safe, 1); } });
 

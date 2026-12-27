@@ -100,6 +100,9 @@ Trampas (`src/core/traps.js`; todas van por el reloj, sin azar, y tienen dibujo 
 - **Plataforma que aparece y desaparece**, en un elemento de `movers`: `blink: { period, on, phase }`. Avisa parpadeando. Dibujo: `entities.blink`.
 - **Plataforma en péndulo**, en un elemento de `movers`: `swing: { len, deg }` con `period`. Lleva al jugador. Dibujo: `entities.swing`.
 - **Enemigo volador**: `V` en el texto del nivel. Va en onda y se puede pisar. Dibujo: `entities.flyer`.
+- **Nido**: `N` en el texto del nivel. Huevo inofensivo que eclosiona al acercarse y pasa a ser un enemigo de tierra. Dibujo: `entities.nest`.
+- **Pisotón**, en una sección: `stomps: [{ x, period, phase }]`. Avisa la sombra y solo hace daño al caer. Dibujo: `entities.stomp`.
+- **Géiser**, en una sección: `geysers: [{ x, period, on, phase, up }]`. Sube a quien se pone encima hasta `up` casillas. Dibujo: `entities.geyser`.
 
 De las plataformas de este apartado, solo las colgadas (`swing`) cuentan como suelo firme para abrir preguntas.
 
@@ -153,7 +156,7 @@ La ventana de puntos (`src/view/points.js`) sale al empezar desde el menú, con 
 ## Versión con ranking global
 Se activa al poner la dirección del servidor en `src/online/servidor.js`; vacía, el juego funciona sin nick, con ranking local y todos los mundos abiertos.
 - **Mundos:** se abren en el orden de `route` (`src/config.js`). Un mundo nuevo se añade ahí. Los administradores los tienen todos abiertos.
-- **Mundos en pruebas:** los de `src/adelantos.js` solo los ve el dueño. No entran en el ranking, ni en las reglas del servidor, ni en lo que descargan los demás. Ahí se explica cómo añadir uno y cómo publicarlo. El repositorio es público: quien busque en él puede ver sus archivos.
+- **Mundos en pruebas:** los de `src/adelantos.js` solo los ve el dueño. No entran en el ranking, ni en las reglas del servidor, ni en lo que descargan los demás. Ahí se explica cómo añadir uno y cómo publicarlo. El repositorio es público: quien busque en él puede ver sus archivos. No pueden cambiar nada de los demás mundos (se copian `particles`, `sounds` y `entities` antes de tocarlos): lo vigila `tests/adelantos.test.js`.
 - **Nick:** sin correo ni contraseña. Cada dispositivo guarda una llave al azar. Para usar el nick en otro se pide un código en el menú. El dueño nombra administradores, saca del ranking y da códigos a quien pierda el móvil; el primer dueño se pone a mano en la base de datos (`juego.jugadores.rol = 'dueno'`).
 - **Código de administrador:** cualquier administrador lo crea en Ajustes; quien lo mete, al elegir nick o en Ajustes, pasa a serlo. Vale para una persona y caduca a los 7 días. En «Jugadores», el dueño ve quién dio cada acceso y puede quitarlo; los códigos sin usar de quien lo pierde dejan de valer.
 - **Marcas:** `src/core/replay.js` graba las pulsaciones. El servidor (`supabase/functions/juego`) repite la partida con las mismas reglas y calcula los puntos. No impide que alguien programe un robot que juegue bien. Por eso `src/core` debe dar siempre lo mismo: `G.sin` y `G.cos` en vez de los de `Math`, y nada de reloj ni azar. Partidas de hasta 15 minutos de juego.

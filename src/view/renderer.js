@@ -186,8 +186,8 @@
       },
       // Traduce eventos del juego a partículas, sonido y gestos. Aquí se decide "cómo se siente".
       onEvent(e, s) {
-        if (/^(splash|cannon|ballend)$/.test(e.type) && Math.abs(e.x - last.x - view.w / 2) > view.w * .6) return; // fuera de la vista
-        fight?.onEvent(e, s); if (/^(slam|bossdown|bosswake|hand)$/.test(e.type)) shake = e.type === 'hand' ? .35 : .8;
+        if (/^(splash|cannon|ballend|thud|geyser)$/.test(e.type) && Math.abs(e.x - last.x - view.w / 2) > view.w * .6) return; // fuera de la vista
+        fight?.onEvent(e, s); if (/^(slam|bossdown|bosswake|hand|thud|charge)$/.test(e.type)) shake = /^(hand|charge)$/.test(e.type) ? .35 : .8;
         const def = R.theme.particles[e.type];
         if (def) for (let i = 0; i < def.count && parts.length < 320; i++) {
           const floor = def.spread === 'floor', a = floor ? (i % 2 ? -.25 : Math.PI + .25) + (Math.random() - .5) * .5 : Math.random() * D.TAU, v = def.speed * (.35 + Math.random() * .65);
@@ -274,7 +274,7 @@
         // Objetos
         const put = (x, y, fn, m) => { if (seen(x, m)) { const q = th(x); at(x, y, () => fn(q.entities, q.palette)); } };
         L.decor.forEach((d, i) => { if (!R.wait && decorAt[i] === undefined && Math.abs(p.x - d.x) < 6.5 * T) decorAt[i] = t; put(d.x, d.y, (E, Q) => E.decor?.(c, Q, d, calm ? 99 : decorAt[i] === undefined ? 0 : t - decorAt[i] + .001, calm ? 0 : t), 320); });
-        put(L.goal.x, L.goal.y, (E, Q) => E.goal(c, Q, t, s.won), 200);
+        put(L.goal.x, L.goal.y, (E, Q) => E.goal(c, Q, t, s.won), th(L.goal.x).goalWidth || 200);
         L.checkpoints.forEach((k, i) => { flags[i] += ((i <= s.checkpoint ? 1 : 0) - flags[i]) * Math.min(1, dt * 9); put(k.x, k.y, (E, Q) => E.checkpoint(c, Q, t, flags[i] > .02 ? flags[i] : 0)); });
         L.springs.forEach((k, i) => put(k.x, k.y, (E, Q) => E.spring(c, Q, springs[i])));
         for (const l of L.ledges) if (seen(l.x + l.w / 2, l.w)) { const q = th(l.x + l.w / 2); at(l.x, l.y, () => q.entities.ledge(c, q.palette, l.w)); }
@@ -297,7 +297,9 @@
           const o = G.ballAt(d, s.clock); put(d.x, d.y, (E, Q) => { c.scale(d.dir, 1); E.cannon(c, Q, t, o?.phase === 'warn' ? o.k : 0, o?.phase === 'fly' ? (o.x - d.x) * d.dir : 0); });
           if (o?.phase === 'fly' && s.balls[i] !== o.n) { D.ellipse(c, o.x, d.y + 2, 20, 4, 'rgba(20,16,28,.3)'); put(o.x, o.y, (E, Q) => { c.scale(d.dir, 1); E.ball(c, Q, t); }); }
         });
-        s.enemies.forEach((e, i) => { if (e.alive) put(lerp(e.px, e.x, a) + e.w / 2, lerp(e.py, e.y, a) + e.h, (E, Q) => { c.scale(e.dir, 1); E[e.fly ? 'flyer' : 'enemy'](c, Q, e.fly ? t + i * .37 : t, false); }); });
+        L.geysers.forEach(d => { const o = G.geyserAt(d, s.clock); put(d.x, d.y, (E, Q) => E.geyser(c, Q, t, o, (d.up || G.TRAPS.geyser.up) * T), 200); });
+        L.stomps.forEach(d => { const o = G.stompAt(d, s.clock); if (o) put(d.x, d.y, (E, Q) => E.stomp(c, Q, t, o), 260); });
+        s.enemies.forEach((e, i) => { if (e.alive && e.egg) return put(e.x + e.w / 2, e.y + e.h, (E, Q) => E.nest(c, Q, t, e.t / G.TRAPS.nest.time)); if (e.alive) put(lerp(e.px, e.x, a) + e.w / 2, lerp(e.py, e.y, a) + e.h, (E, Q) => { c.scale(e.dir, 1); E[e.fly ? 'flyer' : 'enemy'](c, Q, e.fly ? t + i * .37 : t, false); }); });
         for (let i = corpses.length; i--;) { const q = corpses[i]; q.life -= dt; if (q.life <= 0) { corpses.splice(i, 1); continue; } put(q.x, q.y, (E, Q) => { c.globalAlpha = Math.min(1, q.life * 6); c.scale(q.dir, 1); E[q.kind](c, Q, t, true); }); }
 
         fight?.back(c, s, a, t, dt, px, py);

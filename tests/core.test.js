@@ -282,14 +282,13 @@ test('la cámara apenas acompaña los saltos, el muelle la levanta y el jugador 
 const { fight } = require('./fighter.js');
 const duel = () => { const L = G.buildLevel(G.levels.camoes); assert.ok(L.boss, 'camoes tiene enemigo final'); return L; };
 test('el enemigo final se puede vencer con el poder y sin él, también con reflejos lentos', () => {
-  const L = duel();
-  for (const slow of [.15, .3, .5, .7]) {
-    const a = fight(G, L, { power: true, slow }); assert.ok(a.won && a.deaths <= 1 && a.time < 40, `con poder, ${slow}: ${JSON.stringify([a.won, a.deaths, a.time])}`);
+  for (const L of [duel(), G.buildLevel(G.levels.gigantes)]) for (const slow of [.15, .3, .5, .7]) { // el segundo, además, embiste
+    const a = fight(G, L, { power: true, slow }); assert.ok(a.won && a.deaths <= 1 && a.time < 45, `con poder, ${slow}: ${JSON.stringify([a.won, a.deaths, a.time])}`);
     const b = fight(G, L, { slow }); assert.ok(b.won && b.deaths <= 8 && b.time < 90, `pequeño y saltando, ${slow}: ${JSON.stringify([b.won, b.deaths, b.time])}`);
   }
 });
 test('cada salto sobre el enemigo final quita una sola vida, en todos los mundos', () => {
-  for (const id of ['camoes', 'goya']) for (const mode of ['rest', 'idle']) {
+  for (const id of ['camoes', 'goya', 'gigantes']) for (const mode of ['rest', 'idle']) {
     const L = G.buildLevel(G.levels[id]), s = G.createState(L), p = s.player, b = s.boss; b.mode = mode; b.t = 0; b.x = b.px = L.boss.x0 + 700; let bounces = 0;
     p.x = p.px = b.x - p.w / 2; p.y = p.py = L.groundY - 420; p.grounded = false; p.vy = 100; p.safe = 9;
     for (let i = 0; i < 1.2 / DT; i++) { p.safe = 9; const vy = p.vy; G.step(L, s, { ...idle }, DT, G.TUNING); if (vy > 0 && p.vy < 0) bounces++; }

@@ -7,7 +7,10 @@
 // administradores y los jugadores lo abren al superar el anterior.
 // Ojo: el repositorio y la web son públicos. Quien sepa buscar puede ver estos archivos, aunque no salgan en el juego.
 (function (G) {
-  G.previews = {};
+  G.previews = {
+    gigantes: ['css/gigantes.css', 'src/themes/gigantes-fieras.js', 'src/themes/gigantes-vecinos.js', 'src/skins/gigantes.js', 'src/themes/gigantes-escenarios.js', 'src/themes/gigantes-trampas.js', 'src/bosses/concavenator.js',
+      'src/levels/gigantes.js', 'src/quizzes/gigantes.js', 'src/worlds/gigantes.js']
+  };
   let state = '';
   // Carga los archivos una sola vez. Avisa con done cuando el juego ya los tiene; si falla la red, se vuelve a intentar la próxima vez.
   G.loadPreviews = done => {

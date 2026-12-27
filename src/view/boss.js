@@ -5,7 +5,7 @@
   G.createBossView = function (L, calm) {
     if (!L.boss) return null; const E = G.bosses[L.boss.id], B = G.BOSS; if (!E) throw new Error(`No existe el enemigo final "${L.boss.id}"`);
     let v = [...E.poses.idle], turn = 1, hurt = 0, cover = null, shown = 0, letters = [], gate = 0, glow = 0, narrow = false; // narrow: pantalla estrecha, para que el enemigo pueda recogerse
-    const pose = b => b.mode === 'spit' ? (b.t < B.warn.spit ? 'inhale' : b.t < B.warn.spit + .75 ? 'spit' : 'idle') : b.mode === 'slam' ? (b.t < B.warn.slam ? 'raise' : 'slam') : b.mode === 'hands' ? 'hands' : b.mode === 'rest' ? 'rest' : 'idle';
+    const pose = b => b.mode === 'spit' ? (b.t < B.warn.spit ? 'inhale' : b.t < B.warn.spit + .75 ? 'spit' : 'idle') : b.mode === 'slam' ? (b.t < B.warn.slam ? 'raise' : 'slam') : b.mode === 'hands' ? 'hands' : b.mode === 'charge' ? (b.t < B.warn.charge ? 'stalk' : 'charge') : b.mode === 'down' && E.poses.down ? 'down' : b.mode === 'rest' ? 'rest' : 'idle';
     return {
       reset() { cover = null; letters = []; shown = 0; gate = 0; },
       // Durante la pelea la cámara encuadra a los dos, sin perder nunca al jugador.
@@ -22,15 +22,15 @@
         gate += ((alive && on ? 1 : 0) - gate) * Math.min(1, dt * 5);
         const left = L.boss.x0, right = L.boss.x1, H = 1400, fall = alive ? 1 : 1 - ease(b.gone);
         if (gate > .01) E.gate(c, left, L.groundY, H * gate, t); if (fall > .01) E.gate(c, right, L.groundY, H * fall, t + 1);
-        if (on && b.gone < 1) {
-          const goal = E.poses[pose(b)], k = Math.min(1, dt * (b.mode === 'rest' ? 7 : 14)); v = v.map((q, i) => q + (goal[i] - q) * k); turn += (-b.dir - turn) * Math.min(1, dt * 9);
+        if (on && (b.gone < 1 || E.stays)) { // stays: el vencido se queda en su sitio, y se dibuja solo con down
+          const goal = E.poses[pose(b)], k = Math.min(1, dt * (b.mode === 'rest' ? 7 : b.mode === 'down' && E.stays ? 3.4 : 14)); v = v.map((q, i) => q + (goal[i] - q) * k); turn += (-b.dir - turn) * Math.min(1, dt * 9);
           const x = lerp(b.px, b.x, a), flash = b.safe > 0 && alive && !calm && Math.sin(t * 34) > .2;
-          at(x, b.y, () => { c.globalAlpha = flash ? .62 : 1; c.scale(Math.abs(turn) < .2 ? .2 * -b.dir : turn, 1); E.draw(c, { narrow, t: calm ? 0 : t, v, hurt: alive ? hurt : 1, look: clamp((py - 60 - (b.y - 200)) / 260, -1, 1), melt: alive ? 0 : ease(b.gone), rise: b.mode === 'wake' ? ease(b.t / B.wake) : 1, dir: b.dir }); });
+          at(x, b.y, () => { c.globalAlpha = flash ? .62 : 1; c.scale(Math.abs(turn) < .2 ? .2 * -b.dir : turn, 1); E.draw(c, { narrow, t: calm ? 0 : t, v, hurt: alive ? hurt : 1, look: clamp((py - 60 - (b.y - 200)) / 260, -1, 1), melt: alive ? 0 : ease(b.gone), down: alive ? 0 : b.t, vx: (b.x - b.px) * 120, rise: b.mode === 'wake' ? ease(b.t / B.wake) : 1, dir: b.dir }); });
         }
         for (const o of b.ammo) if (o.kind === 'hand') { const q = o.t - B.hand.warn; // la mancha crece mientras avisa
           E.stain(c, o.x, o.y, q < 0 ? .25 + .55 * ease(o.t / B.hand.warn) + (calm ? 0 : Math.sin(t * 26) * .03) : .8 * (1 - ease((q - B.hand.up + .2) / .2)));
           if (q < 0 && E.omen) at(o.x, o.y, () => E.omen(c, o.t / B.hand.warn, calm ? 0 : t)); // opcional: lo que se ve durante el aviso
-          if (q > 0) at(o.x, o.y, () => E.hand(c, Math.min(ease(q / .12), ease((B.hand.up - q) / .2)), t));
+          if (q > 0) at(o.x, o.y, () => E.hand(c, Math.min(ease(q / .12), ease((B.hand.up - q) / .2)), t, q));
         } else if (o.kind === 'glob' && o.land) { c.save(); c.globalAlpha = 1 - ease(o.t / .7); E.stain(c, o.x, o.y, .3 + .3 * ease(o.t / .15)); c.restore(); }
         else if (o.kind === 'glob') D.ellipse(c, o.tx, o.y0 + 138, 14 + 20 * o.t / B.glob.fly, 3 + 4 * o.t / B.glob.fly, `rgba(21,17,14,${.25 + .4 * o.t / B.glob.fly})`); // sombra que avisa de dónde cae
         if (s.prize) { const o = s.prize, k = ease(o.t / .4); at(o.x, o.y - 6 - Math.abs(Math.sin(t * 2.4)) * 7 - (1 - k) * 60, () => { c.scale(1.15 * k + .01, 1.15 * k + .01); E.prize(c, calm ? 0 : t); }); }
